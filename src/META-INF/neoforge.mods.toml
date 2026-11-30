@@ -1,0 +1,50 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="llfixes"
+version="1.0.0"
+displayName="Live and Let Fixes"
+authors="Live and Let SMP"
+description='''
+Small fixes for the Live and Let modpack (NeoForge 1.21.1):
+- Soul Elytra boost works again with Elytra Slot 9 + Deeper and Darker 1.4.
+- Odyssey Quests (Heracles) 2.0.x no longer disconnects players from dedicated servers (Heracles issue #292).
+- One-time copy of Xaero map data from the old server address (client only, never deletes anything).
+'''
+displayTest="IGNORE_ALL_VERSION"
+
+[[mixins]]
+config="llsoulfix.mixins.json"
+
+[[mixins]]
+config="llquestfix.mixins.json"
+
+[[dependencies.llfixes]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.llfixes]]
+modId="elytraslot"
+type="required"
+versionRange="[9.0.2,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.llfixes]]
+modId="deeperdarker"
+type="required"
+versionRange="[1.4,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.llfixes]]
+modId="heracles"
+type="required"
+versionRange="[2.0.0,)"
+ordering="NONE"
+side="CLIENT"
