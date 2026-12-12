@@ -1,8 +1,0 @@
-{
-  "required": true,
-  "minVersion": "0.8",
-  "package": "llquestfix.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "client": ["HeraclesClientInitMixin"],
-  "injectors": { "defaultRequire": 1 }
-}
