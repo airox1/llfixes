@@ -511,7 +511,7 @@ public final class TradeView {
             JsonObject nb = L.obj("notice_build_only"), nt = L.obj("notice_text");
             float bx = ox + Layout.i(nb, "x", 227), by = oy + Layout.i(nb, "y", 176);
             L.draw(c, "notice_build_only", bx, by, 1f);
-            c.itemScaled("minecraft:bricks", bx + 4, by + 3, 0.5f);
+            L.halfOrSmall(c, "icon_brick_2x", "icon_brick_small", bx + 4, by + 3, 7, 5);
             int col = Anim.rgb(255, 214, 110);
             Layout.textCentred(c, "Build only", ox + Layout.f(nt, "cx_text", 276), by + 5.5f, col, shadowOf(col));
         }
@@ -979,12 +979,12 @@ public final class TradeView {
         viewAt = saved;
     }
 
-    // "(bricks) For building only" in gold ink, centred: Minecraft's own bricks block at half size, as he asked.
+    // "(brick badge) For building only" in gold ink, centred.
     void buildOnlyLine(HudCanvas c, float cx, float y, int col) {
         String t = "For building only";
-        float w = 8 + 3 + c.width(t), x = Math.round(cx - w / 2f);
-        c.itemScaled("minecraft:bricks", x, y, 0.5f);
-        c.text(t, x + 11, y, 0xFF000000 | col, 0);
+        float w = 7 + 3 + c.width(t), x = Math.round(cx - w / 2f);
+        L.halfOrSmall(c, "icon_brick_2x", "icon_brick_small", x, y + 1.5f, 7, 5);
+        c.text(t, x + 10, y, 0xFF000000 | col, 0);
     }
 
     float[] cdlg;
@@ -1219,9 +1219,9 @@ public final class TradeView {
                 if (sel) L.draw(c, "slot_selected", x - 1, y - 1, 1f);
                 // Counts up to 999 fit in a slot; above that the slot shows 1k+ (the only short number, it marks a slot that is full) and the tooltip has the full number.
                 c.item(cl.id, cl.own > 999 ? 1 : (int) Math.max(1, cl.own), x + 1, y + 1);
-                if (builderTab()) { // build-only badge: Minecraft's bricks at half size
+                if (builderTab()) { // build-only badge (his pick, Dec 24: the approved brick badge, not the MC block)
                     c.layer(240);
-                    c.itemScaled("minecraft:bricks", x + 1, y + 9, 0.5f);
+                    L.halfOrSmall(c, "icon_brick_2x", "icon_brick_small", x + 1, y + 1 + 11, 7, 5);
                     c.endLayer();
                 }
                 if (cl.own > 999) {
