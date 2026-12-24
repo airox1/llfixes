@@ -34,6 +34,15 @@ dependencies {
     compileOnly fileTree(dir: 'libs', include: '*.jar')
 }
 
+// Without those jars, build with -PfixesFrom=<an earlier llfixes jar>: the JEI/AE2 and Soul Elytra fixes are then
+// copied unchanged from that jar instead of being compiled.
+if (project.hasProperty('fixesFrom')) {
+    sourceSets.main.java { exclude 'lljeiae2/**', 'llsoulfix/**' }
+    tasks.named('jar') {
+        from(zipTree(project.property('fixesFrom'))) { include 'lljeiae2/**', 'llsoulfix/**' }
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 21
