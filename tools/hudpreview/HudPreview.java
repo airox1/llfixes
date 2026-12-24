@@ -25,6 +25,11 @@ import java.util.regex.Pattern;
 // Usage: java HudPreview <mcAssetsDir> <ourTexturesDir> <outDir> <scenario>
 public final class HudPreview {
     static Path mc, ours;
+
+    // "trade/x" -> <marks textures>/trade/x.png; plain names are HUD textures (ours).
+    static Path tex(String name) {
+        return name.indexOf('/') >= 0 ? ours.getParent().resolve(name + ".png") : ours.resolve(name + ".png");
+    }
     static final Map<String, BufferedImage> CACHE = new HashMap<>();
 
     static BufferedImage img(Path p) {
@@ -127,7 +132,7 @@ public final class HudPreview {
         }
 
         public void sprite(String name, float x, float y, int u, int v, int w, int h, int texW, int texH, float ds, float alpha, int rgb) {
-            blit(img(ours.resolve(name + ".png")), snap(x), snap(y), u, v, w, h, ds, alpha, rgb);
+            blit(img(tex(name)), snap(x), snap(y), u, v, w, h, ds, alpha, rgb);
         }
 
         void blit(BufferedImage im, float x, float y, int u, int v, int w, int h, float ds, float alpha, int rgb) {
@@ -151,7 +156,7 @@ public final class HudPreview {
 
         public void text(String t, float x, float y, int argb, int shadowArgb) {
             if ((argb >>> 24) < 4) return;
-            glyphs(t, snap(x) + 1, snap(y) + 1, shadowArgb);
+            if ((shadowArgb >>> 24) >= 4) glyphs(t, snap(x) + 1, snap(y) + 1, shadowArgb);
             glyphs(t, snap(x), snap(y), argb);
         }
 
@@ -159,9 +164,16 @@ public final class HudPreview {
             String n = id.substring(id.indexOf(':') + 1);
             Path p = mc.resolve("assets/minecraft/textures/item/" + n + ".png");
             if (!Files.exists(p)) p = mc.resolve("assets/minecraft/textures/item/" + n + "_00.png");
-            if (!Files.exists(p)) return false;
+            if (!Files.exists(p)) p = mc.resolve("assets/minecraft/textures/block/" + n + ".png");
+            if (!Files.exists(p)) p = mc.resolve("assets/minecraft/textures/block/" + n + "_front.png");
+            if (!Files.exists(p)) {
+                // Not drawable here (3D block, entity or modded item): a plain stand-in square, preview only.
+                g.setColor(new Color(0x8A7A66)); g.fillRect(Math.round(snap(x) * s) + 2 * s, Math.round(snap(y) * s) + 2 * s, 12 * s, 12 * s);
+                return true;
+            }
             BufferedImage im = img(p);
             blit(im, snap(x), snap(y), 0, 0, 16, 16, 1, 1, 0xFFFFFF);
+            if (count > 1) { String n2 = Integer.toString(count); text(n2, snap(x) + 17 - width(n2), snap(y) + 9, 0xFFFFFFFF); }
             return true;
         }
 
@@ -171,7 +183,7 @@ public final class HudPreview {
         }
 
         public int[] pixels(String name) {
-            BufferedImage im = img(ours.resolve(name + ".png"));
+            BufferedImage im = img(tex(name));
             return im.getRGB(0, 0, im.getWidth(), im.getHeight(), null, 0, im.getWidth());
         }
 
@@ -242,6 +254,7 @@ public final class HudPreview {
         else if (sc.equals("status")) status(out);
         else if (sc.equals("bounty")) bounty(out);
         else if (sc.equals("toasts")) toasts(out);
+        else if (sc.equals("trade1")) trade1(out, Path.of(args[4]));
     }
 
     // Gain +64, loss -250, then two close gains (+25, +10) that add up and grow the number from 9,990 to 10,025.
@@ -390,6 +403,45 @@ public final class HudPreview {
         public void endPixels() { c.endPixels(); }
         public void clip(int x0, int y0, int x1, int y1) { c.clip((int) ox + x0, (int) oy + y0, (int) ox + x1, (int) oy + y1); }
         public void endClip() { c.endClip(); }
+    }
+
+    static com.google.gson.JsonObject json(Path p) throws Exception {
+        return com.google.gson.JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+    }
+
+    static llmarks.client.ui.Layout layout(String folder) throws Exception {
+        Path d = ours.getParent().resolve(folder);
+        return new llmarks.client.ui.Layout(folder, json(d.resolve("layout.json")), json(d.resolve("sizes.json")));
+    }
+
+    // Trade step 1: the static screen from the server's sample model, sell and buy, GUI scale 2 and 3, a few hovers.
+    static void trade1(Path out, Path sample) throws Exception {
+        com.google.gson.JsonObject env = json(sample);
+        com.google.gson.JsonObject model = env.getAsJsonObject("model");
+        String[][] shots = {{"sell", "2", "-1", "-1", "side:all"}, {"buy", "2", "-1", "-1", "side:all"}, {"sell", "3", "-1", "-1", "top:ores"}, {"sell", "2", "205", "60", "side:all"}};
+        for (int k = 0; k < shots.length; k++) {
+            int scale = Integer.parseInt(shots[k][1]);
+            int W = 360, H = 250;
+            com.google.gson.JsonObject m = model.deepCopy();
+            m.addProperty("mode", shots[k][0]);
+            if (shots[k][0].equals("buy")) {
+                com.google.gson.JsonArray st = new com.google.gson.JsonArray();
+                for (String[] t : new String[][]{{"all", "minecraft:chest"}, {"favs", "minecraft:nether_star"}, {"weekly", "minecraft:clock"}, {"builder", "minecraft:bricks"}}) {
+                    com.google.gson.JsonObject o = new com.google.gson.JsonObject(); o.addProperty("id", t[0]); o.addProperty("icon", t[1]); st.add(o);
+                }
+                m.add("sideTabs", st);
+            }
+            llmarks.client.ui.TradeView v = new llmarks.client.ui.TradeView(layout("trade"), (a, f) -> {});
+            v.setModel(m);
+            v.setOpenTab(shots[k][4]);
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+            int ox = (W - 340) / 2, oy = (H - 233) / 2;
+            int mx = Integer.parseInt(shots[k][2]), my = Integer.parseInt(shots[k][3]);
+            v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 0);
+            ImageIO.write(img, "png", out.resolve("t" + k + ".png").toFile());
+        }
     }
 
     // Still: the balance at GUI scales 1-6, and the off-hand / left-handed placements, mid-flash.

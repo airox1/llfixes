@@ -74,7 +74,7 @@ public final class ToastEngine {
         return e == null || e.landed(Util.getMillis());
     }
 
-    static McCanvas canvas(GuiGraphics g) {
+    public static McCanvas canvas(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         CANVAS.g = g;
         CANVAS.font = mc.font;

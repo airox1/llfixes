@@ -1,0 +1,1315 @@
+{
+ "background": {
+  "x": 0,
+  "y": 0,
+  "w": 340,
+  "h": 233,
+  "note": "whole screen. Draw first. Buttons/switch/fields in it are their default look; state textures draw on top."
+ },
+ "tab_0_closed": {
+  "x": 34,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_0_open": {
+  "x": 34,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_0_open_pop": {
+  "x": 34,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_1_closed": {
+  "x": 60,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_1_open": {
+  "x": 60,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_1_open_pop": {
+  "x": 60,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_2_closed": {
+  "x": 86,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_2_open": {
+  "x": 86,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_2_open_pop": {
+  "x": 86,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_3_closed": {
+  "x": 112,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_3_open": {
+  "x": 112,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_3_open_pop": {
+  "x": 112,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_4_closed": {
+  "x": 138,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_4_open": {
+  "x": 138,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_4_open_pop": {
+  "x": 138,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_5_closed": {
+  "x": 164,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_5_open": {
+  "x": 164,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_5_open_pop": {
+  "x": 164,
+  "y": 38,
+  "w": 28,
+  "h": 36
+ },
+ "tab_icon": {
+  "note": "MC item 16x16 at tab_icon_slots[i] (same for open and closed). During the pop draw it 1px higher."
+ },
+ "tab_icon_slots": [
+  {
+   "x": 40,
+   "y": 51
+  },
+  {
+   "x": 66,
+   "y": 51
+  },
+  {
+   "x": 92,
+   "y": 51
+  },
+  {
+   "x": 118,
+   "y": 51
+  },
+  {
+   "x": 144,
+   "y": 51
+  },
+  {
+   "x": 170,
+   "y": 51
+  }
+ ],
+ "switch_slide_00": {
+  "x": 223,
+  "y": 50,
+  "w": 97,
+  "h": 24
+ },
+ "switch_slide_01": {
+  "x": 223,
+  "y": 50,
+  "w": 97,
+  "h": 24
+ },
+ "switch_slide_02": {
+  "x": 223,
+  "y": 50,
+  "w": 97,
+  "h": 24
+ },
+ "switch_slide_03": {
+  "x": 223,
+  "y": 50,
+  "w": 97,
+  "h": 24
+ },
+ "switch_slide_04": {
+  "x": 223,
+  "y": 50,
+  "w": 97,
+  "h": 24
+ },
+ "switch_slide_05": {
+  "x": 223,
+  "y": 50,
+  "w": 97,
+  "h": 24
+ },
+ "switch_slide_06": {
+  "x": 223,
+  "y": 50,
+  "w": 97,
+  "h": 24
+ },
+ "switch_slide_07": {
+  "x": 223,
+  "y": 50,
+  "w": 97,
+  "h": 24
+ },
+ "switch_text": {
+  "buy": [
+   250,
+   61
+  ],
+  "sell": [
+   294,
+   61
+  ],
+  "note": "MC text centred on these points. Active side cream (250,236,200) with shadow; other side (150,112,74), no shadow."
+ },
+ "trade_buy_normal": {
+  "x": 252,
+  "y": 190,
+  "w": 64,
+  "h": 22
+ },
+ "trade_buy_hover": {
+  "x": 252,
+  "y": 190,
+  "w": 64,
+  "h": 22
+ },
+ "trade_buy_pressed": {
+  "x": 252,
+  "y": 190,
+  "w": 64,
+  "h": 22
+ },
+ "trade_sell_normal": {
+  "x": 252,
+  "y": 190,
+  "w": 64,
+  "h": 22
+ },
+ "trade_sell_hover": {
+  "x": 252,
+  "y": 190,
+  "w": 64,
+  "h": 22
+ },
+ "trade_sell_pressed": {
+  "x": 252,
+  "y": 190,
+  "w": 64,
+  "h": 22
+ },
+ "trade_disabled": {
+  "x": 252,
+  "y": 190,
+  "w": 64,
+  "h": 22,
+  "note": "sold out / nothing to sell / amount 0"
+ },
+ "trade_coin": {
+  "x": 271,
+  "y_centre": 201.0,
+  "note": "marks_coin_static at 0.625 scale (17px -> ~10.6px), then MC price text 3px to its right; centre the pair on the button"
+ },
+ "undo_active": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_hover": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_pressed": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_disabled": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_timer_00": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22,
+  "note": "frame k after k*10/12 s (one row every ~0.83 s); at 10 s switch to undo_disabled"
+ },
+ "undo_timer_01": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_timer_02": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_timer_03": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_timer_04": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_timer_05": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_timer_06": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_timer_07": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_timer_08": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_timer_09": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_timer_10": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_timer_11": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "undo_timer_12": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22
+ },
+ "qty_minus_normal": {
+  "x": 227,
+  "y": 141,
+  "w": 16,
+  "h": 16
+ },
+ "qty_minus_hover": {
+  "x": 227,
+  "y": 141,
+  "w": 16,
+  "h": 16
+ },
+ "qty_minus_pressed": {
+  "x": 227,
+  "y": 141,
+  "w": 16,
+  "h": 16
+ },
+ "qty_minus_disabled": {
+  "x": 227,
+  "y": 141,
+  "w": 16,
+  "h": 16
+ },
+ "qty_plus_normal": {
+  "x": 300,
+  "y": 141,
+  "w": 16,
+  "h": 16
+ },
+ "qty_plus_hover": {
+  "x": 300,
+  "y": 141,
+  "w": 16,
+  "h": 16
+ },
+ "qty_plus_pressed": {
+  "x": 300,
+  "y": 141,
+  "w": 16,
+  "h": 16
+ },
+ "qty_plus_disabled": {
+  "x": 300,
+  "y": 141,
+  "w": 16,
+  "h": 16
+ },
+ "qty_field_normal": {
+  "x": 246,
+  "y": 141,
+  "w": 51,
+  "h": 16
+ },
+ "qty_field_focused": {
+  "x": 246,
+  "y": 141,
+  "w": 51,
+  "h": 16
+ },
+ "search_normal": {
+  "x": 14,
+  "y": 28,
+  "w": 72,
+  "h": 14
+ },
+ "search_focused": {
+  "x": 14,
+  "y": 28,
+  "w": 72,
+  "h": 14
+ },
+ "search_magnifier": {
+  "x": 18,
+  "y": 31,
+  "w": 8,
+  "h": 8,
+  "note": "magnifier16.png drawn at 0.5 scale; focused: 0.5px higher + glint"
+ },
+ "search_text": {
+  "x": 29,
+  "x_end": 69,
+  "y": 31,
+  "note": "MC text up to x_end, then scroll; grey \"Search...\" placeholder (150,112,74)"
+ },
+ "thumb_active": {
+  "x": 205,
+  "track_y0": 75,
+  "track_y1": 214,
+  "w": 5,
+  "note": "top 1px + body stretched + bottom 2px (last row is the dark shadow line); grip 6px centred. Height = max(12, track * visible/total). Greyed set when everything fits."
+ },
+ "thumb_greyed": {
+  "x": 205,
+  "track_y0": 75,
+  "track_y1": 214,
+  "w": 5,
+  "note": "top 1px + body stretched + bottom 2px (last row is the dark shadow line); grip 6px centred. Height = max(12, track * visible/total)."
+ },
+ "slots": {
+  "x0": 41,
+  "y0": 73,
+  "pitch": 18,
+  "cols": 9,
+  "rows": 8,
+  "note": "item at slot+1,+1. slot_selected at slot-1,-1 (draw the well part before the item, brackets after). slot_hover over the item (+1,+1). slot_dim over items you cannot sell / sold out."
+ },
+ "tooltip": {
+  "note": "nine-slice, border 3, stretch the centre. Line under the name: (70,46,24). Drop shadow 1px right/bottom (20,12,6)."
+ },
+ "balance_coin": {
+  "x": 245,
+  "y": 27,
+  "note": "marks_coin_static; play marks_coin_shimmer (17px frames stacked) only after a trade"
+ },
+ "text": {
+  "title": {
+   "cx": 179,
+   "cy": 35,
+   "col": [
+    250,
+    222,
+    150
+   ],
+   "shadow": [
+    40,
+    22,
+    10
+   ]
+  },
+  "balance": {
+   "right": 317,
+   "cy": 34,
+   "col": [
+    255,
+    214,
+    110
+   ],
+   "shadow": [
+    70,
+    46,
+    10
+   ]
+  },
+  "item_name": {
+   "x0": 229,
+   "x1": 313,
+   "cy": 79,
+   "col": [
+    255,
+    255,
+    255
+   ]
+  },
+  "amount": {
+   "cx": 271,
+   "cy": 149,
+   "col": [
+    255,
+    255,
+    255
+   ]
+  },
+  "each_label": {
+   "x": 228,
+   "y": 165,
+   "col": [
+    236,
+    214,
+    172
+   ],
+   "shadow": [
+    70,
+    44,
+    22
+   ]
+  },
+  "stock_label": {
+   "x": 228,
+   "y": 176,
+   "col": [
+    236,
+    214,
+    172
+   ],
+   "shadow": [
+    70,
+    44,
+    22
+   ]
+  },
+  "each_value_right": 306,
+  "mini_coin_x": 308,
+  "stock_value_right": 314
+ },
+ "showcase_item": {
+  "x": 255,
+  "y": 97,
+  "w": 32,
+  "h": 32,
+  "note": "MC item at 2x"
+ },
+ "side_tab_0_closed": {
+  "x": 12,
+  "y": 70,
+  "w": 30,
+  "h": 28,
+  "note": "all"
+ },
+ "side_tab_0_open": {
+  "x": 12,
+  "y": 70,
+  "w": 30,
+  "h": 28,
+  "note": "all"
+ },
+ "side_tab_0_open_pop": {
+  "x": 12,
+  "y": 70,
+  "w": 30,
+  "h": 28,
+  "note": "all"
+ },
+ "side_tab_1_closed": {
+  "x": 12,
+  "y": 96,
+  "w": 30,
+  "h": 28,
+  "note": "favourites"
+ },
+ "side_tab_1_open": {
+  "x": 12,
+  "y": 96,
+  "w": 30,
+  "h": 28,
+  "note": "favourites"
+ },
+ "side_tab_1_open_pop": {
+  "x": 12,
+  "y": 96,
+  "w": 30,
+  "h": 28,
+  "note": "favourites"
+ },
+ "side_tab_2_closed": {
+  "x": 12,
+  "y": 122,
+  "w": 30,
+  "h": 28,
+  "note": "weekly"
+ },
+ "side_tab_2_open": {
+  "x": 12,
+  "y": 122,
+  "w": 30,
+  "h": 28,
+  "note": "weekly"
+ },
+ "side_tab_2_open_pop": {
+  "x": 12,
+  "y": 122,
+  "w": 30,
+  "h": 28,
+  "note": "weekly"
+ },
+ "side_tab_3_closed": {
+  "x": 12,
+  "y": 148,
+  "w": 30,
+  "h": 28,
+  "note": "builder"
+ },
+ "side_tab_3_open": {
+  "x": 12,
+  "y": 148,
+  "w": 30,
+  "h": 28,
+  "note": "builder"
+ },
+ "side_tab_3_open_pop": {
+  "x": 12,
+  "y": 148,
+  "w": 30,
+  "h": 28,
+  "note": "builder"
+ },
+ "side_tab_icon_slots": [
+  {
+   "closed": {
+    "x": 19,
+    "y": 76
+   },
+   "open": {
+    "x": 19,
+    "y": 76
+   }
+  },
+  {
+   "closed": {
+    "x": 19,
+    "y": 102
+   },
+   "open": {
+    "x": 19,
+    "y": 102
+   }
+  },
+  {
+   "closed": {
+    "x": 19,
+    "y": 128
+   },
+   "open": {
+    "x": 19,
+    "y": 128
+   }
+  },
+  {
+   "closed": {
+    "x": 19,
+    "y": 154
+   },
+   "open": {
+    "x": 19,
+    "y": 154
+   }
+  }
+ ],
+ "tabs_rule": "Only one tab open across top and side rows. Default on open: side tab 0 (All). When a top tab is open, draw all side tabs closed and the other way round.",
+ "fav_btn_normal": {
+  "x": 300,
+  "y": 92,
+  "w": 16,
+  "h": 16
+ },
+ "fav_btn_hover": {
+  "x": 300,
+  "y": 92,
+  "w": 16,
+  "h": 16
+ },
+ "fav_btn_pressed": {
+  "x": 300,
+  "y": 92,
+  "w": 16,
+  "h": 16
+ },
+ "history_btn_normal": {
+  "x": 194,
+  "y": 50,
+  "w": 16,
+  "h": 16
+ },
+ "history_btn_hover": {
+  "x": 194,
+  "y": 50,
+  "w": 16,
+  "h": 16
+ },
+ "history_btn_pressed": {
+  "x": 194,
+  "y": 50,
+  "w": 16,
+  "h": 16
+ },
+ "sellall_btn_normal": {
+  "x": 227,
+  "y": 92,
+  "w": 16,
+  "h": 16
+ },
+ "sellall_btn_hover": {
+  "x": 227,
+  "y": 92,
+  "w": 16,
+  "h": 16
+ },
+ "sellall_btn_pressed": {
+  "x": 227,
+  "y": 92,
+  "w": 16,
+  "h": 16
+ },
+ "sellall_btn_disabled": {
+  "x": 227,
+  "y": 92,
+  "w": 16,
+  "h": 16,
+  "note": "nothing to sell. Only shown in sell mode."
+ },
+ "icon_buttons_note": "Icons are drawn on top at half size from the 2x textures (icon_*_2x.png): star 22px, pouch 18x20, scroll 22x23, sort 16px. Offsets inside the 16px button: star/scroll +2.5,+2 ; pouch +3.5,+3. Pressed: icon 1px lower. At odd GUI scales use the *_small 1x fallbacks centred in the button.",
+ "sort_box": {
+  "x0": 73,
+  "y0": 30,
+  "x1": 84,
+  "y1": 40,
+  "note": "centre icon_sort_<mode>_2x (cropped to its content) at half size in this box. Modes cycle az, cheap, pricey."
+ },
+ "notice_err": {
+  "x": 227,
+  "y": 176,
+  "w": 89,
+  "h": 13
+ },
+ "notice_info": {
+  "x": 227,
+  "y": 176,
+  "w": 89,
+  "h": 13,
+  "note": "Grey info (i). Replaces the old gold coin info strip."
+ },
+ "notice_text": {
+  "x_icon": 231,
+  "cx_text": 276,
+  "y": 177,
+  "note": "Icon badge is in the strip. MC text centred from x_icon+10: info (214,220,232), warn (255,214,110), ok (160,236,160), err (255,140,120). No scaling: rises 2px from behind the trade button in two 35 ms steps, holds ~1.5-2.5 s, sinks back the same way (anims/a09). A new message replaces the old."
+ },
+ "history_sheet": {
+  "x": 37,
+  "y": 68,
+  "w": 178,
+  "h": 153,
+  "note": "draw over the grid. Unroll: clip height from the top roll downward over ~0.2 s."
+ },
+ "history_row_hover": {
+  "x": 44,
+  "y": 90,
+  "w": 157,
+  "h": 18
+ },
+ "history_rows": {
+  "x0": 42,
+  "y0": 90,
+  "pitch": 18,
+  "visible": 6,
+  "icon_dx": 5,
+  "icon_dy": 1,
+  "amount_dx": 25,
+  "text_dy": 6,
+  "price_right_dx": 127,
+  "time_right_dx": 156,
+  "title": "Recent trades",
+  "colors": {
+   "ink": [
+    84,
+    52,
+    28
+   ],
+   "faded": [
+    150,
+    118,
+    80
+   ],
+   "bought": [
+    40,
+    116,
+    40
+   ],
+   "sold": [
+    160,
+    44,
+    32
+   ]
+  },
+  "note": "row hover overlay goes at row y. Ink scrollbar at x = paper right - 4, thumb = visible/total."
+ },
+ "screen": {
+  "w": 340,
+  "h": 233
+ },
+ "slot_marks": {
+  "files": [
+   "slot_mark_limit",
+   "slot_mark_lock"
+  ],
+  "note": "Draw slot_dim over the item, then the mark at slot x+2, y+2 (1px shadow is in the file). Limit reached = hourglass, locked / favourite in Your inventory = padlock. Appear: 2-step fade (anims/a01)."
+ },
+ "slot_fav_sparkle": {
+  "frames": 6,
+  "durations_ms": [
+   400,
+   200,
+   200,
+   400,
+   200,
+   200
+  ],
+  "note": "Overlay at the slot top-left (same 18x18 as the slot). Loops on favourited items."
+ },
+ "build_badge": {
+  "note": "On every Builder item: icon_brick_2x at half size (7x5 on screen) at item x+0, y+11; at odd GUI scales use icon_brick_small. Also used in the Build only strip and the Builder dialogs."
+ },
+ "empty_plate": {
+  "x": 67,
+  "y": 115,
+  "w": 113,
+  "h": 53,
+  "note": "Raised wood plate with gold hairline and 3px drop shadow, over an empty grid. Nine-slice, border 5; width = text + 20 (min 110). Used for No items match, offline/frozen messages and the update notice board."
+ },
+ "clear_btn_normal": {
+  "x": 81,
+  "y": 139,
+  "w": 83,
+  "h": 16,
+  "note": "Clear search. MC text \"Clear search\" centred, +1px when pressed."
+ },
+ "clear_btn_hover": {
+  "x": 81,
+  "y": 139,
+  "w": 83,
+  "h": 16
+ },
+ "clear_btn_pressed": {
+  "x": 81,
+  "y": 139,
+  "w": 83,
+  "h": 16
+ },
+ "switch_sell_locked": {
+  "x": 273,
+  "y": 55,
+  "w": 42,
+  "h": 14,
+  "note": "Builder, Weekly stock and stall buying: Sell side darkened + padlock; MC text SELL in (96,70,46) 8px right of the padlock. Click: 1px nudge left/right (anims/a05)."
+ },
+ "stall_tag_open": {
+  "x": 147,
+  "y": 43,
+  "w": 48,
+  "h": 17,
+  "note": "Hangs under the sign on two chains (in the file). MC text OPEN / CLOSED / PAUSED centred. Swap: tag dips 1px, swaps, settles (anims/a06a)."
+ },
+ "stall_tag_closed": {
+  "x": 147,
+  "y": 43,
+  "w": 48,
+  "h": 17
+ },
+ "stall_tag_paused": {
+  "x": 147,
+  "y": 43,
+  "w": 48,
+  "h": 17
+ },
+ "owner_panel": {
+  "x": 36,
+  "y": 71,
+  "w": 181,
+  "h": 150,
+  "note": "Owner view over the grid: raised panel, 3 trade wells (24px tall, pitch 26) and the ledger divider. Row contents (MC items + counts, arrow, price, N LEFT) and ledger text are drawn by the mod."
+ },
+ "owner_rows": {
+  "x0": 42,
+  "x1": 207,
+  "y": [
+   74,
+   100,
+   126
+  ],
+  "h": 24,
+  "give_slot_dx": 3,
+  "arrow_dx": 26,
+  "arrow_dy": 9,
+  "price_dx": 37,
+  "left_text_right_dx": -4,
+  "text_dy": 9,
+  "ledger_y": 152,
+  "note": "Give item in owner_slot at row x+3,y+3; owner_arrow at x+26, y+9; price = owner_slot at x+37 (item) or mini coin + MC number at x+38 (Marks). \"N LEFT\" right-aligned, red (255,120,100) at 0. Free row: owner_add_btn at x+4,y+4 + MC text \"Add a trade\" at x+26.",
+  "files": [
+   "owner_slot",
+   "owner_arrow",
+   "owner_add_btn_normal",
+   "owner_add_btn_hover",
+   "owner_add_row_hover",
+   "owner_row_selected"
+  ]
+ },
+ "owner_row_selected": {
+  "x": 41,
+  "y": 73,
+  "w": 168,
+  "h": 26,
+  "note": "Selected row: warmer fill + gold corner brackets, shown here on row 0; move by the row pitch (26). Drawn before the row contents."
+ },
+ "owner_add_btn_normal": {
+  "x": 46,
+  "y": 130,
+  "w": 16,
+  "h": 16
+ },
+ "owner_add_btn_hover": {
+  "x": 46,
+  "y": 130,
+  "w": 16,
+  "h": 16,
+  "note": "Hover also lays the cream row hover over the free row: owner_add_row_hover."
+ },
+ "owner_add_row_hover": {
+  "x": 43,
+  "y": 127,
+  "w": 164,
+  "h": 22
+ },
+ "ledger_collect_normal": {
+  "x": 156,
+  "y": 165,
+  "w": 51,
+  "h": 13,
+  "note": "MC text centred; pressed: text 1px lower; disabled text (120,110,100)."
+ },
+ "ledger_collect_hover": {
+  "x": 156,
+  "y": 165,
+  "w": 51,
+  "h": 13
+ },
+ "ledger_collect_pressed": {
+  "x": 156,
+  "y": 165,
+  "w": 51,
+  "h": 13
+ },
+ "ledger_collect_disabled": {
+  "x": 156,
+  "y": 165,
+  "w": 51,
+  "h": 13
+ },
+ "ledger_payrent_normal": {
+  "x": 152,
+  "y": 179,
+  "w": 55,
+  "h": 13,
+  "note": "MC text centred; pressed: text 1px lower; disabled text (120,110,100)."
+ },
+ "ledger_payrent_hover": {
+  "x": 152,
+  "y": 179,
+  "w": 55,
+  "h": 13
+ },
+ "ledger_payrent_pressed": {
+  "x": 152,
+  "y": 179,
+  "w": 55,
+  "h": 13
+ },
+ "ledger_payrent_disabled": {
+  "x": 152,
+  "y": 179,
+  "w": 55,
+  "h": 13
+ },
+ "ledger_close_normal": {
+  "x": 134,
+  "y": 193,
+  "w": 73,
+  "h": 13,
+  "note": "MC text centred; pressed: text 1px lower; disabled text (120,110,100)."
+ },
+ "ledger_close_hover": {
+  "x": 134,
+  "y": 193,
+  "w": 73,
+  "h": 13
+ },
+ "ledger_close_pressed": {
+  "x": 134,
+  "y": 193,
+  "w": 73,
+  "h": 13
+ },
+ "ledger_close_disabled": {
+  "x": 134,
+  "y": 193,
+  "w": 73,
+  "h": 13
+ },
+ "remove_btn_normal": {
+  "x": 227,
+  "y": 190,
+  "w": 22,
+  "h": 22,
+  "note": "Owner view: the undo spot becomes Remove this trade. Hover/pressed as undo (lighten / sink 1px)."
+ },
+ "switch_price_marks": {
+  "x": 223,
+  "y": 50,
+  "w": 97,
+  "h": 24,
+  "note": "Add a trade step 2: Marks | Item switch, active plank green on either side (never red). MC labels."
+ },
+ "switch_price_item": {
+  "x": 223,
+  "y": 50,
+  "w": 97,
+  "h": 24
+ },
+ "wizard_prompt_bar": {
+  "x": 223,
+  "y": 50,
+  "w": 97,
+  "h": 24,
+  "note": "Steps 1 and 3: sunken bar with the MC prompt (\"What to sell\", \"Stock\") in place of the switch."
+ },
+ "step_plaque_1_current": {
+  "x": 36,
+  "y": 50,
+  "w": 47,
+  "h": 16,
+  "note": "Add a trade step plaques nailed above the grid: green = current, wood = done, dark = upcoming. MC label at +5,+3."
+ },
+ "step_plaque_1_done": {
+  "x": 36,
+  "y": 50,
+  "w": 47,
+  "h": 16
+ },
+ "step_plaque_2_current": {
+  "x": 82,
+  "y": 50,
+  "w": 51,
+  "h": 16
+ },
+ "step_plaque_2_done": {
+  "x": 82,
+  "y": 50,
+  "w": 51,
+  "h": 16
+ },
+ "step_plaque_2_upcoming": {
+  "x": 82,
+  "y": 50,
+  "w": 51,
+  "h": 16
+ },
+ "step_plaque_3_current": {
+  "x": 132,
+  "y": 50,
+  "w": 53,
+  "h": 16
+ },
+ "step_plaque_3_upcoming": {
+  "x": 132,
+  "y": 50,
+  "w": 53,
+  "h": 16
+ },
+ "wizard": {
+  "note": "Add a trade: grid = player inventory (step 1) or wanted-item picker (step 2 item), dimmed in step 2 Marks; plaques move on with a 2-step fade (anims/a06c)."
+ },
+ "weekly_plaque": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14,
+  "note": "Weekly tab only (top category tabs hidden): countdown plaque with clock. Nine-slice, border 3; width = text + 21. MC text at +15,+3 in (255,214,110)."
+ },
+ "weekly_glint_00": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14,
+  "note": "Restock: play the 13 glint overlays 35 ms each over the plaque (anims/a07)."
+ },
+ "weekly_glint_01": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14
+ },
+ "weekly_glint_02": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14
+ },
+ "weekly_glint_03": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14
+ },
+ "weekly_glint_04": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14
+ },
+ "weekly_glint_05": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14
+ },
+ "weekly_glint_06": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14
+ },
+ "weekly_glint_07": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14
+ },
+ "weekly_glint_08": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14
+ },
+ "weekly_glint_09": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14
+ },
+ "weekly_glint_10": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14
+ },
+ "weekly_glint_11": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14
+ },
+ "weekly_glint_12": {
+  "x": 37,
+  "y": 51,
+  "w": 120,
+  "h": 14
+ },
+ "trade_soldout": {
+  "x": 252,
+  "y": 190,
+  "w": 64,
+  "h": 22,
+  "note": "Grey trade button for Sold out (also Limit reached, Inventory full). MC text faded. Click: the can't-afford shake."
+ },
+ "notice_warn": {
+  "x": 227,
+  "y": 176,
+  "w": 89,
+  "h": 13
+ },
+ "notice_ok": {
+  "x": 227,
+  "y": 176,
+  "w": 89,
+  "h": 13
+ },
+ "notice_build_only": {
+  "x": 227,
+  "y": 176,
+  "w": 89,
+  "h": 13,
+  "note": "Builder tab: stays up over the second panel line; icon_brick_2x at half size at strip x+4, y+3."
+ },
+ "dialog_builder_notice": {
+  "w": 163,
+  "h": 107,
+  "note": "Parchment, centred on the screen 2px low, 2px drop shadow included. Title in ink (70,44,24) at y 9 with an ink rule (140,108,70) at y 18. Over a dim (10,6,3) alpha 150 that fades in over 5 steps; dialog fades in and slides up 6px with 1px overshoot (anims/a08, a10)."
+ },
+ "dialog_buy_confirm": {
+  "w": 155,
+  "h": 93,
+  "note": "Parchment, centred on the screen 2px low, 2px drop shadow included. Title in ink (70,44,24) at y 9 with an ink rule (140,108,70) at y 18. Over a dim (10,6,3) alpha 150 that fades in over 5 steps; dialog fades in and slides up 6px with 1px overshoot (anims/a08, a10)."
+ },
+ "dialog_sellall_list": {
+  "w": 155,
+  "h": 150,
+  "note": "Parchment, centred on the screen 2px low, 2px drop shadow included. Title in ink (70,44,24) at y 9 with an ink rule (140,108,70) at y 18. Over a dim (10,6,3) alpha 150 that fades in over 5 steps; dialog fades in and slides up 6px with 1px overshoot (anims/a08, a10)."
+ },
+ "dialog_bigbuy_confirm": {
+  "w": 155,
+  "h": 83,
+  "note": "Parchment, centred on the screen 2px low, 2px drop shadow included. Title in ink (70,44,24) at y 9 with an ink rule (140,108,70) at y 18. Over a dim (10,6,3) alpha 150 that fades in over 5 steps; dialog fades in and slides up 6px with 1px overshoot (anims/a08, a10)."
+ },
+ "parchment_buttons": {
+  "note": "62x17 buttons sit 10px from the dialog sides, 25px from its bottom; the Builder notice has one 84x17 \"I understand\" button centred. MC label centred: ink on cancel, (255,244,220) on green/red. Includes the 1px paper drop under the button."
+ },
+ "sellall_list": {
+  "rows_visible": 4,
+  "row_h": 18,
+  "x0": 9,
+  "x1_from_right": 16,
+  "y0": 22,
+  "colors": {
+   "row_a": [
+    250,
+    236,
+    196
+   ],
+   "row_b": [
+    240,
+    222,
+    176
+   ],
+   "row_line": [
+    200,
+    174,
+    120
+   ],
+   "frame": [
+    140,
+    108,
+    70
+   ],
+   "gold_ink": [
+    150,
+    96,
+    14
+   ]
+  },
+  "note": "Each row: MC item at x+2,y+1, \"xN\" at x+22, value + mini coin right-aligned. Ink scrollbar 4px wide at dialog right - 13. Total line under the list in gold ink, \"Favourites are kept\" in faded ink."
+ },
+ "your_inventory": {
+  "divider_y": 127,
+  "colors": [
+   [
+    190,
+    132,
+    34
+   ],
+   [
+    74,
+    42,
+    10
+   ]
+  ],
+  "note": "Sell mode, Your inventory tab: rows 1-3 = main inventory, row 4 = hotbar, real stack positions and MC counts. Gold hairline (G2) on the divider_y row with a darker line (G0) above it, across the 9 slots. Not taken = slot_dim; favourite = slot_dim + slot_mark_lock, tooltip ends with a red line (255,120,100) \"Unfavourite it to sell\"."
+ },
+ "side_tabs_by_mode": {
+  "buy": [
+   "all",
+   "favourites",
+   "weekly",
+   "builder"
+  ],
+  "sell": [
+   "all",
+   "favourites",
+   "your_inventory"
+  ],
+  "note": "Use side_tab_0..3 textures by position; in Sell, position 2 is Your inventory (MC chest icon). Switching mode with Weekly/Builder or Your inventory open falls back to All; the column change fades in 2 steps with the switch slide (anims/a11). Every tab and button has a hover tooltip naming it."
+ },
+ "big_buy_confirm": {
+  "note": "Shown when a purchase total is over the backend limit (default 500 M). Wording filled in per purchase by the mod."
+ },
+ "handoff": {
+  "version": "trade-handoff-v3 (Dec 23, 2026)",
+  "screen": "340x233",
+  "note": "v19 set + every Dec 22-23 part. Older notice_info (gold coin) is replaced by the grey info strip."
+ }
+}

@@ -13,7 +13,7 @@ import java.util.Map;
 
 // HudCanvas on top of GuiGraphics. Every position is snapped to whole screen pixels, so pixel art and MC text never
 // land between screen pixels while they move.
-final class McCanvas implements HudCanvas {
+public final class McCanvas implements HudCanvas {
     private static final Map<String, ResourceLocation> TEX = new HashMap<>();
     // Texture pixels for the per-pixel effects, read once on first use (a few hundred bytes each).
     private static final Map<String, int[]> PIXELS = new HashMap<>();
@@ -28,7 +28,9 @@ final class McCanvas implements HudCanvas {
     int scale = 1;
 
     static ResourceLocation tex(String name) {
-        return TEX.computeIfAbsent(name, n -> ResourceLocation.fromNamespaceAndPath("llfixes", "textures/gui/marks/hud/" + n + ".png"));
+        // "trade/background" -> textures/gui/marks/trade/background.png; plain names are HUD textures.
+        return TEX.computeIfAbsent(name, n -> ResourceLocation.fromNamespaceAndPath("llfixes",
+                "textures/gui/marks/" + (n.indexOf('/') >= 0 ? n : "hud/" + n) + ".png"));
     }
 
     private float snap(float v) {
@@ -59,7 +61,7 @@ final class McCanvas implements HudCanvas {
         if ((argb >>> 24) < 4) return;
         g.pose().pushPose();
         g.pose().translate(snap(x), snap(y), 0);
-        g.drawString(font, text, 1, 1, shadowArgb, false);
+        if ((shadowArgb >>> 24) >= 4) g.drawString(font, text, 1, 1, shadowArgb, false);
         g.drawString(font, text, 0, 0, argb, false);
         g.pose().popPose();
     }
@@ -77,7 +79,9 @@ final class McCanvas implements HudCanvas {
         if (item == null || item == net.minecraft.world.item.Items.AIR) return false;
         g.pose().pushPose();
         g.pose().translate(snap(x), snap(y), 0);
-        g.renderFakeItem(new net.minecraft.world.item.ItemStack(item, Math.max(1, count)), 0, 0);
+        net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(item, Math.max(1, count));
+        g.renderFakeItem(stack, 0, 0);
+        if (count > 1) g.renderItemDecorations(font, stack, 0, 0);
         g.pose().popPose();
         return true;
     }

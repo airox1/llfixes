@@ -32,6 +32,11 @@ public final class MarksHud {
 
     private MarksHud() {}
 
+    // A canvas for the Marks screens (same drawing rules as the HUD).
+    public static HudCanvas canvas(GuiGraphics g) {
+        return ToastEngine.canvas(g);
+    }
+
     public static void init(IEventBus modBus) {
         modBus.addListener(MarksHud::onRegisterLayers);
         NeoForge.EVENT_BUS.addListener(MarksHud::onClientCommands);
