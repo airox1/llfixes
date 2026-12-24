@@ -93,6 +93,10 @@ public final class TradeView {
         drawGrid(c, now);
         drawScrollbar(c);
         drawButtons(c, now);
+        sw = screenW;
+        sh = screenH;
+        drawHistory(c, now);
+        drawSellAll(c, now);
         drawTooltip(c);
     }
 
@@ -599,6 +603,219 @@ public final class TradeView {
         return l;
     }
 
+    // ---- step 4: history sheet, Sell all confirm ----
+
+    int sw, sh;
+    String viewShown;        // the view the last frames were drawn for (history / sellall)
+    long viewAt = -1;        // when it opened (screen clock)
+    long sheetClosingAt = -1;
+    int histScroll, listScroll;
+
+    String view() {
+        return str(model, "view", "grid");
+    }
+
+    JsonArray history() {
+        if (model.has("history") && model.get("history").isJsonArray()) return model.getAsJsonArray("history");
+        if (model.has("history") && model.get("history").isJsonObject()) return arr(model.getAsJsonObject("history"), "rows");
+        return new JsonArray();
+    }
+
+    boolean sheetOpen() {
+        return "history".equals(view());
+    }
+
+    boolean dialogOpen() {
+        return "sellall".equals(view()) && model.has("preview") && model.get("preview").isJsonObject();
+    }
+
+    void trackView(long now) {
+        String v = view();
+        if (!v.equals(viewShown)) {
+            if ("history".equals(viewShown)) sheetClosingAt = now; // roll it back up
+            viewShown = v;
+            viewAt = now;
+            histScroll = 0;
+            listScroll = 0;
+        }
+    }
+
+    // Parchment roll over the grid: unrolls down from the top roll over about 0.2 s, rolls back up to close.
+    void drawHistory(HudCanvas c, long now) {
+        trackView(now);
+        JsonObject hs = L.obj("history_sheet");
+        int x = Layout.i(hs, "x", 37), y = Layout.i(hs, "y", 68), w = Layout.i(hs, "w", 178), h = Layout.i(hs, "h", 153);
+        float open;
+        if (sheetOpen()) open = Anim.clamp01((now - viewAt) / 200f);
+        else if (sheetClosingAt >= 0 && now - sheetClosingAt < 200) open = 1 - (now - sheetClosingAt) / 200f;
+        else return;
+        open = 1 - (1 - open) * (1 - open);
+        int shown = Math.max(6, Math.round(h * open));
+        c.layer(400);
+        c.clip((int) (ox + x), (int) (oy + y), (int) (ox + x + w), (int) (oy + y + shown));
+        L.draw(c, "history_sheet", ox + x, oy + y, 1f);
+        JsonObject hr = L.obj("history_rows");
+        JsonObject col = hr.has("colors") ? hr.getAsJsonObject("colors") : new JsonObject();
+        int ink = Layout.rgb(col, "ink", Anim.rgb(84, 52, 28)), faded = Layout.rgb(col, "faded", Anim.rgb(150, 118, 80));
+        int bought = Layout.rgb(col, "bought", Anim.rgb(40, 116, 40)), sold = Layout.rgb(col, "sold", Anim.rgb(160, 44, 32));
+        int x0 = Layout.i(hr, "x0", 42), y0 = Layout.i(hr, "y0", 90), pitch = Layout.i(hr, "pitch", 18), vis = Layout.i(hr, "visible", 6);
+        String title = str(hr, "title", "Recent trades");
+        float cx = x + w / 2f;
+        Layout.textCentred(c, title, ox + cx, oy + y0 - 7, ink, -1);
+        c.fill(ox + x0 + 9, oy + y0 - 1, w - 28, 1, 0xFF000000 | Anim.rgb(140, 108, 70));
+        JsonArray rows = history();
+        if (rows.isEmpty()) {
+            Layout.textCentred(c, "No trades yet", ox + cx, oy + y0 + 40, faded, -1);
+        }
+        int hover = historyRowAt();
+        for (int r = 0; r < Math.min(vis, rows.size() - histScroll); r++) {
+            JsonObject e = rows.get(histScroll + r).getAsJsonObject();
+            float ry = oy + y0 + r * pitch;
+            if (histScroll + r == hover) L.draw(c, "history_row_hover", ox + x0, ry, 1f);
+            else if (r > 0) c.fill(ox + x0 + 4, ry, 150, 1, 0xFF000000 | Anim.rgb(200, 174, 120));
+            String id = str(e, "id", null);
+            if (id != null) c.item(id, 1, ox + x0 + Layout.i(hr, "icon_dx", 5), ry + Layout.i(hr, "icon_dy", 1));
+            String amt = str(e, "amountText", "");
+            boolean b = !"sold".equals(str(e, "color", "bought"));
+            float ty = ry + Layout.i(hr, "text_dy", 6) - 1;
+            c.text(amt, ox + x0 + Layout.i(hr, "amount_dx", 25), ty, 0xFF000000 | (b ? bought : sold), 0);
+            String pt = str(e, "priceText", "");
+            int pr = x0 + Layout.i(hr, "price_right_dx", 127) - 3; // 3 px left so the coin clears times like "12m"
+            c.text(pt, ox + pr - c.width(pt), ty, 0xFF000000 | ink, 0);
+            L.draw(c, "marks_coin_small", ox + pr + 2, ty - 1.5f, 1f);
+            String ago = str(e, "ago", "");
+            int tr = x0 + Layout.i(hr, "time_right_dx", 156);
+            c.text(ago, ox + tr - c.width(ago), ty, 0xFF000000 | faded, 0);
+        }
+        if (rows.size() > vis) { // thin ink scrollbar
+            int bx = x + w - 13, track = vis * pitch, th = Math.max(8, track * vis / rows.size());
+            int ty = y0 + Math.round((track - th) * (histScroll / (float) (rows.size() - vis)));
+            c.fill(ox + bx, oy + ty, 2, th, 0xFF000000 | Anim.rgb(140, 108, 70));
+        }
+        c.endClip();
+        c.endLayer();
+    }
+
+    int historyRowAt() {
+        if (!sheetOpen() || now - viewAt < 200) return -1;
+        JsonObject hr = L.obj("history_rows");
+        int x0 = Layout.i(hr, "x0", 42), y0 = Layout.i(hr, "y0", 90), pitch = Layout.i(hr, "pitch", 18), vis = Layout.i(hr, "visible", 6);
+        if (!over(x0, y0, 157, vis * pitch)) return -1;
+        int r = (int) ((mouseY - oy - y0) / pitch) + histScroll;
+        return r < history().size() ? r : -1;
+    }
+
+    // Parchment dialog: dim fades in over 5 steps; the dialog fades in and slides up 6 px with a 1 px overshoot.
+    float[] dialogFrame(HudCanvas c, String tex, long now) {
+        long t = now - viewAt;
+        int step = (int) Math.min(5, t / 35);
+        c.fill(0, 0, sw, sh, ((150 * step / 5) << 24) | Anim.rgb(10, 6, 3));
+        float dy = t < 160 ? 6 - 7 * (t / 160f) : t < 200 ? -1 + (t - 160) / 40f : 0;
+        float a = Anim.clamp01(t / 160f);
+        int w = L.texW(tex), h = L.texH(tex);
+        float x = Math.round((sw - w) / 2f), y = Math.round((sh - h) / 2f) + 2 + Math.round(dy);
+        L.draw(c, tex, x, y, a);
+        return new float[]{x, y, w, h, a};
+    }
+
+    static final int INK = Anim.rgb(70, 44, 24), INK_RULE = Anim.rgb(140, 108, 70), PBTN_LIGHT = Anim.rgb(255, 244, 220);
+
+    void dialogTitle(HudCanvas c, float[] d, String title) {
+        int tw = c.width(title);
+        Layout.textCentred(c, title, d[0] + d[2] / 2f, d[1] + 13, INK, -1);
+        c.fill(d[0] + d[2] / 2f - tw / 2f - 6, d[1] + 18, tw + 12, 1, 0xFF000000 | INK_RULE);
+    }
+
+    // A parchment button; kind cancel / confirm / danger. Returns whether the mouse is on it.
+    boolean pbutton(HudCanvas c, String kind, String label, float x, float y, boolean enabled, String key) {
+        boolean hov = enabled && mouseX >= x && mouseY >= y && mouseX < x + 62 && mouseY < y + 17;
+        String st = !enabled ? "disabled" : key.equals(pressed) ? "pressed" : hov ? "hover" : "normal";
+        L.draw(c, "pbtn_" + kind + "_" + st, x, y, 1f);
+        int col = "cancel".equals(kind) ? INK : PBTN_LIGHT;
+        if (!enabled) col = Anim.rgb(150, 132, 110);
+        Layout.textCentred(c, label, x + 31, y + 8.5f + (key.equals(pressed) ? 1 : 0), col, "cancel".equals(kind) || !enabled ? -1 : Anim.rgb(90, 24, 16));
+        return hov;
+    }
+
+    float[] dlg; // the open dialog's box, for clicks
+
+    void drawSellAll(HudCanvas c, long now) {
+        if (!dialogOpen()) { dlg = null; return; }
+        JsonObject pv = model.getAsJsonObject("preview");
+        c.layer(450);
+        float[] d = dialogFrame(c, "dialog_sellall_list", now);
+        dlg = d;
+        dialogTitle(c, d, "Sell all?");
+        JsonObject sl = L.obj("sellall_list");
+        JsonObject col = sl.has("colors") ? sl.getAsJsonObject("colors") : new JsonObject();
+        int lx0 = Layout.i(sl, "x0", 9), lx1 = (int) d[2] - Layout.i(sl, "x1_from_right", 16), ly0 = Layout.i(sl, "y0", 22);
+        int rh = Layout.i(sl, "row_h", 18), vis = Layout.i(sl, "rows_visible", 4);
+        JsonArray lines = arr(pv, "lines");
+        float lx = d[0] + lx0, ly = d[1] + ly0;
+        int lw = lx1 - lx0;
+        // frame
+        int frame = Layout.rgb(col, "frame", INK_RULE);
+        c.fill(lx - 1, ly - 1, lw + 2, 1, 0xFF000000 | frame);
+        c.fill(lx - 1, ly + vis * rh, lw + 2, 1, 0xFF000000 | frame);
+        c.fill(lx - 1, ly, 1, vis * rh, 0xFF000000 | frame);
+        c.fill(lx + lw, ly, 1, vis * rh, 0xFF000000 | frame);
+        int gold = Layout.rgb(col, "gold_ink", Anim.rgb(150, 96, 14));
+        if (lines.isEmpty()) {
+            c.fill(lx, ly, lw, vis * rh, 0xFF000000 | Layout.rgb(col, "row_a", Anim.rgb(250, 236, 196)));
+            Layout.textCentred(c, "Nothing to sell", lx + lw / 2f, ly + vis * rh / 2f, INK, -1);
+        }
+        for (int r = 0; r < vis; r++) {
+            float ry = ly + r * rh;
+            c.fill(lx, ry, lw, rh, 0xFF000000 | Layout.rgb(col, r % 2 == 0 ? "row_a" : "row_b", r % 2 == 0 ? Anim.rgb(250, 236, 196) : Anim.rgb(240, 222, 176)));
+            if (r > 0) c.fill(lx, ry, lw, 1, 0xFF000000 | Layout.rgb(col, "row_line", Anim.rgb(200, 174, 120)));
+            int i = listScroll + r;
+            if (i >= lines.size()) continue;
+            JsonObject e = lines.get(i).getAsJsonObject();
+            c.item(str(e, "id", "minecraft:barrier"), 1, lx + 2, ry + 1);
+            c.text("x" + Anim.commas((long) num(e, "n", 0)), lx + 22, ry + 5, 0xFF000000 | INK, 0);
+            String pay = Anim.commas((long) num(e, "pay", 0));
+            float coinX = lx + lw - 3 - 11;
+            c.text(pay, coinX - 2 - c.width(pay), ry + 5, 0xFF000000 | gold, 0);
+            L.draw(c, "marks_coin_small", coinX, ry + 3.5f, 1f);
+        }
+        if (lines.size() > vis) { // ink scrollbar, 4 px wide at the dialog's right - 13
+            float bx = d[0] + d[2] - 13;
+            int track = vis * rh, th = Math.max(8, track * vis / lines.size());
+            float ty = ly + Math.round((track - th) * (listScroll / (float) (lines.size() - vis)));
+            c.fill(bx, ly, 4, track, 0xFF000000 | Anim.rgb(214, 190, 140));
+            c.fill(bx, ty, 4, th, 0xFF000000 | frame);
+        }
+        // total in gold ink with the coin; favourites line in faded ink
+        String total = "Total " + Anim.commas((long) num(pv, "total", 0));
+        float tw = c.width(total) + 2 + 11, tcx = d[0] + d[2] / 2f;
+        float tx = Math.round(tcx - tw / 2f), tyy = ly + vis * rh + 4;
+        c.text(total, tx, tyy, 0xFF000000 | gold, 0);
+        L.draw(c, "marks_coin_small", tx + c.width(total) + 2, tyy - 1.5f, 1f);
+        if (num(pv, "skippedFavs", 0) > 0) Layout.textCentred(c, "Favourites are kept", tcx, tyy + 15, Anim.rgb(150, 118, 80), -1);
+        float by = d[1] + d[3] - 25;
+        pbutton(c, "cancel", "Cancel", d[0] + 10, by, true, "dlg_cancel");
+        pbutton(c, "danger", "Sell all", d[0] + d[2] - 10 - 62, by, !lines.isEmpty(), "dlg_ok");
+        c.endLayer();
+    }
+
+    boolean dialogClick() {
+        if (dlg == null) return false;
+        float by = dlg[1] + dlg[3] - 25;
+        if (mouseX >= dlg[0] + 10 && mouseX < dlg[0] + 72 && mouseY >= by && mouseY < by + 17) {
+            pressed = "dlg_cancel";
+            host.act("back", new JsonObject());
+        } else if (mouseX >= dlg[0] + dlg[2] - 72 && mouseX < dlg[0] + dlg[2] - 10 && mouseY >= by && mouseY < by + 17) {
+            JsonObject pv = model.getAsJsonObject("preview");
+            if (!arr(pv, "lines").isEmpty()) {
+                pressed = "dlg_ok";
+                JsonObject f = new JsonObject();
+                f.addProperty("token", str(pv, "token", ""));
+                host.act("sellall", f);
+            }
+        }
+        return true; // a dialog takes every click
+    }
+
     // ---- grid ----
 
     static final int COLS = 9, ROWS = 8;
@@ -623,7 +840,11 @@ public final class TradeView {
         boolean dim;   // not owned (sell) or sold out
         String state;  // sell: fav_locked, capped, ... from the model
         String note;
+        int invSlot = -1; // Your inventory: the real slot
     }
+
+    java.util.Set<String> favSet = new java.util.HashSet<>();
+    boolean invMode;
 
     String name(String id) {
         return names.computeIfAbsent(id, i -> info == null ? i : info.name(i));
@@ -645,7 +866,7 @@ public final class TradeView {
         emptyText = null;
         emptySearch = false;
         JsonObject cat = catalog();
-        if (cat == null) {
+        if (cat == null && !(sell() && openTab.equals("side:inv"))) {
             emptyText = "Loading...";
             return;
         }
@@ -653,6 +874,25 @@ public final class TradeView {
         JsonObject states = model.has("states") && model.get("states").isJsonObject() ? model.getAsJsonObject("states") : new JsonObject();
         java.util.Set<String> favs = new java.util.HashSet<>();
         for (JsonElement e : arr(model, "favs")) favs.add(e.getAsString());
+        favSet = favs;
+        invMode = sell() && openTab.equals("side:inv");
+        if (invMode) { // Your inventory: the real 36 slots (rows 1-3 main, row 4 hotbar), not sorted or searched
+            JsonObject inv = model.has("inventory") && model.get("inventory").isJsonObject() ? model.getAsJsonObject("inventory") : new JsonObject();
+            for (JsonElement e : arr(inv, "slots")) {
+                JsonObject o = e.getAsJsonObject();
+                Cell cl = new Cell();
+                cl.id = str(o, "id", null);
+                cl.own = (long) num(o, "count", 0);
+                cl.state = str(o, "state", "empty");
+                cl.note = str(o, "note", null);
+                cl.dim = cl.id != null && !"ok".equals(cl.state);
+                cl.invSlot = (int) num(o, "slot", -1);
+                cells.add(cl);
+            }
+            if (cells.isEmpty()) emptyText = "Loading...";
+            scroll = 0;
+            return;
+        }
         int tabIndex = -1;
         if (openTab.startsWith("top:")) {
             String id = openTab.substring(4);
@@ -751,8 +991,9 @@ public final class TradeView {
                 int i = (scroll + row) * COLS + col;
                 if (i >= cells.size()) continue;
                 Cell cl = cells.get(i);
+                if (cl.id == null) continue; // empty inventory slot
                 float x = ox + slotX(col), y = oy + slotY(row);
-                boolean sel = cl.id.equals(selected);
+                boolean sel = cl.id.equals(selected) && (!invMode || cl.invSlot == selectedSlot);
                 if (sel) L.draw(c, "slot_selected", x - 1, y - 1, 1f);
                 // Counts up to 999 fit in a slot; above that the slot shows 1k+ (the only short number, it marks a slot that is full) and the tooltip has the full number.
                 c.item(cl.id, cl.own > 999 ? 1 : (int) Math.max(1, cl.own), x + 1, y + 1);
@@ -761,13 +1002,33 @@ public final class TradeView {
                     c.text("1k+", x + 18 - c.width("1k+"), y + 10, 0xFFFFFFFF);
                     c.endLayer();
                 }
+                // overlays go above the item and its count (items render at z 150+, counts at 200 in the game)
+                c.layer(250);
                 if (cl.dim) L.draw(c, "slot_dim", x + 1, y + 1, 1f);
                 if ("fav_locked".equals(cl.state) || "locked".equals(cl.state)) L.draw(c, "slot_mark_lock", x + 2, y + 2, 1f);
-                else if ("capped".equals(cl.state)) L.draw(c, "slot_mark_limit", x + 2, y + 2, 1f);
+                else if ("capped".equals(cl.state) || "limit".equals(cl.state)) L.draw(c, "slot_mark_limit", x + 2, y + 2, 1f);
+                else if (!invMode && favSet.contains(cl.id)) L.draw(c, "slot_fav_sparkle_" + sparkleFrame(now), x, y, 1f);
                 if (i == hover && !cl.dim) L.draw(c, "slot_hover", x + 1, y + 1, 1f);
+                c.endLayer();
             }
         }
+        if (invMode) { // gold hairline between the main inventory and the hotbar, a darker line above it
+            JsonObject yi = L.obj("your_inventory");
+            int dy = Layout.i(yi, "divider_y", 127);
+            c.fill(ox + slotX(0), oy + dy - 1, 9 * 18, 1, 0xFF000000 | Anim.rgb(74, 42, 10));
+            c.fill(ox + slotX(0), oy + dy, 9 * 18, 1, 0xFF000000 | Anim.rgb(190, 132, 34));
+        }
         if (emptyText != null) drawEmptyPlate(c);
+    }
+
+    int selectedSlot = -1;
+    static final int[] SPARKLE_MS = {400, 200, 200, 400, 200, 200};
+
+    // The favourite sparkle loops on favourited slots (6 frames, 1.6 s).
+    static int sparkleFrame(long now) {
+        long t = Math.floorMod(now, 1600L);
+        for (int i = 0; i < 6; i++) { if (t < SPARKLE_MS[i]) return i; t -= SPARKLE_MS[i]; }
+        return 0;
     }
 
     void drawEmptyPlate(HudCanvas c) {
@@ -810,7 +1071,24 @@ public final class TradeView {
         java.util.List<String> lines = null;
         java.util.List<Integer> colors = new java.util.ArrayList<>();
         int hover = cellAt();
-        if (hover >= 0) {
+        if (sheetOpen() || dialogOpen()) {
+            if (dialogOpen()) return; // nothing under a dialog has a tooltip
+            int r = historyRowAt();
+            if (r >= 0) {
+                JsonObject h = history().get(r).getAsJsonObject();
+                lines = new java.util.ArrayList<>();
+                lines.add(str(h, "id", null) != null && info != null ? info.name(str(h, "id", "")) : str(h, "label", "")); colors.add(TT_NAME);
+                lines.add("Click to pick it again"); colors.add(TT_TEXT);
+            }
+        } else if (hover >= 0 && invMode) {
+            Cell cl = cells.get(hover);
+            if (cl.id == null) return;
+            lines = new java.util.ArrayList<>();
+            lines.add(name(cl.id)); colors.add(TT_NAME);
+            if ("fav_locked".equals(cl.state)) { lines.add("Favourite"); colors.add(Anim.rgb(150, 118, 80)); }
+            else if ("ok".equals(cl.state)) { lines.add("Stack of " + Anim.commas(cl.own)); colors.add(TT_TEXT); }
+            if (cl.note != null && !cl.note.isEmpty()) { lines.add(cl.note); colors.add(TT_RED); }
+        } else if (hover >= 0) {
             Cell cl = cells.get(hover);
             lines = new java.util.ArrayList<>();
             lines.add(name(cl.id)); colors.add(TT_NAME);
@@ -868,7 +1146,7 @@ public final class TradeView {
         if (y < 2) y = 2;
         x = Math.round(x);
         y = Math.round(y);
-        c.layer(400);
+        c.layer(900);
         // 1 px drop shadow right/bottom, then the nine-slice skin
         c.fill(x + 1, y + 1, w, h, 0xFF000000 | TT_SHADOW);
         L.nine(c, "tooltip", x, y, w, h, 3);
@@ -897,6 +1175,35 @@ public final class TradeView {
     public boolean mouseClicked(double mx, double my, int button) {
         mouseX = (int) mx;
         mouseY = (int) my;
+        if (dialogOpen()) return dialogClick();
+        if (sheetOpen()) {
+            int r = historyRowAt();
+            if (over("history_btn_normal") || r < 0) { // history button again, or a click outside: roll it up
+                if (!over(L.x("history_sheet"), L.y("history_sheet"), 178, 153) || over("history_btn_normal")) host.act("back", new JsonObject());
+                return true;
+            }
+            String id = str(history().get(r).getAsJsonObject(), "id", null);
+            host.act("back", new JsonObject());
+            if (id != null) {
+                selected = id;
+                JsonObject f = new JsonObject();
+                f.addProperty("entryId", id);
+                host.act("select", f);
+            }
+            return true;
+        }
+        if (over("history_btn_normal")) {
+            pressed = "history_btn";
+            host.act("history", new JsonObject());
+            return true;
+        }
+        if (sell() && over("sellall_btn_normal")) {
+            if ("ok".equals(buttonState("sellall"))) {
+                pressed = "sellall_btn";
+                host.act("sellall_preview", new JsonObject());
+            }
+            return true;
+        }
         boolean wasAmount = amountFocused;
         amountFocused = false;
         if (wasAmount) commitTyped();
@@ -977,6 +1284,9 @@ public final class TradeView {
         int cell = cellAt();
         if (cell >= 0) {
             Cell cl = cells.get(cell);
+            if (cl.id == null) return true; // empty inventory slot
+            if (invMode && "not_taken".equals(cl.state)) return true;
+            selectedSlot = invMode ? cl.invSlot : -1;
             if (button == 1) { // right-click: favourite shortcut
                 JsonObject f = new JsonObject();
                 f.addProperty("entryId", cl.id);
@@ -987,7 +1297,7 @@ public final class TradeView {
             selected = cl.id;
             if (shift) { // a full stack, kept inside what the server allows once it answers
                 int stack = info == null ? 64 : info.maxStack(cl.id);
-                amounts.put(cl.id, Math.max(1, sell() && cl.own > 0 ? (int) Math.min(stack, cl.own) : stack));
+                amounts.put(cl.id, Math.max(1, invMode ? (int) cl.own : sell() && cl.own > 0 ? (int) Math.min(stack, cl.own) : stack));
             }
             if (changed || shift) {
                 JsonObject f = new JsonObject();
@@ -1024,6 +1334,15 @@ public final class TradeView {
     }
 
     public boolean mouseScrolled(double mx, double my, double amount) {
+        if (dialogOpen()) {
+            int n = arr(model.getAsJsonObject("preview"), "lines").size();
+            listScroll = Math.max(0, Math.min(Math.max(0, n - 4), listScroll - (int) Math.signum(amount)));
+            return true;
+        }
+        if (sheetOpen()) {
+            histScroll = Math.max(0, Math.min(Math.max(0, history().size() - 6), histScroll - (int) Math.signum(amount)));
+            return true;
+        }
         int max = Math.max(0, totalRows() - ROWS);
         scroll = Math.max(0, Math.min(max, scroll - (int) Math.signum(amount)));
         return true;
@@ -1088,6 +1407,20 @@ public final class TradeView {
     }
 
     public boolean keyPressed(int key, boolean ctrl) {
+        if ((dialogOpen() || sheetOpen()) && key == 256) { // Esc closes the dialog or the history, not the screen
+            host.act("back", new JsonObject());
+            return true;
+        }
+        if (dialogOpen() && (key == 257 || key == 335)) { // Enter confirms Sell all
+            mouseX = -1000;
+            JsonObject pv = model.getAsJsonObject("preview");
+            if (!arr(pv, "lines").isEmpty()) {
+                JsonObject f = new JsonObject();
+                f.addProperty("token", str(pv, "token", ""));
+                host.act("sellall", f);
+            }
+            return true;
+        }
         if (searchFocused && key == 256 && !search.isEmpty()) { // Esc clears the search first
             search = "";
             dirty = true;

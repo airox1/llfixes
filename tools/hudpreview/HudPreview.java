@@ -408,6 +408,7 @@ public final class HudPreview {
         else if (sc.equals("toasts")) toasts(out);
         else if (sc.equals("trade1")) trade1(out, Path.of(args[4]));
         else if (sc.equals("trade3")) trade3(out, Path.of(args[4]), Path.of(args[5]), Path.of(args[6]));
+        else if (sc.equals("trade4")) trade4(out, Path.of(args[4]), Path.of(args[5]));
         else if (sc.equals("items")) items(out, args[4].split(","));
         else if (sc.equals("trade2")) trade2(out, Path.of(args[4]), Path.of(args[5]), mc);
     }
@@ -597,6 +598,78 @@ public final class HudPreview {
             int mx = Integer.parseInt(shots[k][2]), my = Integer.parseInt(shots[k][3]);
             v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 0);
             ImageIO.write(img, "png", out.resolve("t" + k + ".png").toFile());
+        }
+    }
+
+    // Step 4: Sell all confirm, history sheet, Your inventory, favourite sparkle.
+    static void trade4(Path out, Path catSample, Path sellSample) throws Exception {
+        com.google.gson.JsonObject cat = json(catSample);
+        com.google.gson.JsonObject base = json(sellSample).getAsJsonObject("model");
+        base.addProperty("balance", 1250);
+        // sell all preview
+        com.google.gson.JsonObject sa = base.deepCopy();
+        sa.addProperty("view", "sellall");
+        com.google.gson.JsonObject pv = new com.google.gson.JsonObject();
+        com.google.gson.JsonArray ls = new com.google.gson.JsonArray();
+        Object[][] L = {{"gold_ingot", 23, 92}, {"iron_ingot", 64, 64}, {"apple", 5, 10}, {"bread", 20, 20}, {"oak_log", 48, 6}, {"cobblestone", 1284, 32}};
+        long tot = 0;
+        for (Object[] o : L) { com.google.gson.JsonObject e = new com.google.gson.JsonObject(); e.addProperty("id", "minecraft:" + o[0]); e.addProperty("n", (Integer) o[1]); e.addProperty("pay", (Integer) o[2]); ls.add(e); tot += (Integer) o[2]; }
+        pv.add("lines", ls); pv.addProperty("total", tot); pv.addProperty("skippedFavs", 2); pv.addProperty("token", "abc");
+        sa.add("preview", pv);
+        // history
+        com.google.gson.JsonObject hi = base.deepCopy();
+        hi.addProperty("view", "history");
+        com.google.gson.JsonArray hr = new com.google.gson.JsonArray();
+        Object[][] HR = {{"gold_ingot", "+16", "bought", "64", "2m"}, {"iron_ingot", "-32", "sold", "96", "5m"}, {"diamond", "+1", "bought", "210", "9m"}, {"apple", "+8", "bought", "40", "12m"},
+                {"bread", "-3", "sold", "27", "1h"}, {"diamond_sword", "+1", "bought", "150", "2h"}, {"oak_log", "-48", "sold", "6", "3h"}, {"crafting_table", "+1", "bought", "4", "5h"}, {"bricks", "+64", "bought", "128", "1d"}, {"wheat", "-64", "sold", "8", "2d"}};
+        for (Object[] o : HR) { com.google.gson.JsonObject e = new com.google.gson.JsonObject(); e.addProperty("id", "minecraft:" + o[0]); e.addProperty("amountText", (String) o[1]); e.addProperty("color", (String) o[2]); e.addProperty("priceText", (String) o[3]); e.addProperty("ago", (String) o[4]); hr.add(e); }
+        hi.add("history", hr);
+        // your inventory
+        com.google.gson.JsonObject inv = base.deepCopy();
+        com.google.gson.JsonArray slots = new com.google.gson.JsonArray();
+        String[] ids = {"iron_ingot", "iron_ingot", "gold_ingot", "iron_sword", "apple", "bread", "", "", "", "bread", "emerald", "oak_log", "", "diamond", "", "", "apple", "",
+                "oak_log", "", "", "gold_ingot", "", "", "", "", "iron_ingot", "diamond_pickaxe", "bread", "apple", "", "", "", "", "", "torch"};
+        int[] cnt = {64, 64, 23, 1, 5, 20, 0, 0, 0, 12, 12, 30, 0, 4, 0, 0, 8, 0, 16, 0, 0, 30, 0, 0, 0, 0, 64, 1, 32, 8, 0, 0, 0, 0, 0, 64};
+        for (int i = 0; i < 36; i++) {
+            com.google.gson.JsonObject e = new com.google.gson.JsonObject(); e.addProperty("slot", i); e.addProperty("pos", i);
+            if (ids[i].isEmpty()) e.addProperty("state", "empty");
+            else {
+                e.addProperty("id", "minecraft:" + ids[i]); e.addProperty("count", cnt[i]);
+                String st = ids[i].equals("apple") || ids[i].equals("diamond") ? "fav_locked" : ids[i].contains("sword") || ids[i].contains("pickaxe") || ids[i].equals("torch") ? "not_taken" : "ok";
+                e.addProperty("state", st);
+                if (st.equals("fav_locked")) e.addProperty("note", "Unfavourite it to sell");
+                if (st.equals("not_taken")) e.addProperty("note", "The Trader doesn't take this: tools, weapons and armour");
+            }
+            slots.add(e);
+        }
+        com.google.gson.JsonObject iv = new com.google.gson.JsonObject(); iv.add("slots", slots); inv.add("inventory", iv);
+        com.google.gson.JsonArray st = new com.google.gson.JsonArray();
+        for (String[] t : new String[][]{{"all", "minecraft:chest", "All"}, {"favs", "minecraft:nether_star", "Favourites"}, {"inv", "minecraft:chest", "Your inventory"}}) {
+            com.google.gson.JsonObject o = new com.google.gson.JsonObject(); o.addProperty("id", t[0]); o.addProperty("icon", t[1]); o.addProperty("label", t[2]); st.add(o);
+        }
+        inv.add("sideTabs", st);
+        // favourites sparkle in the buy grid
+        com.google.gson.JsonObject fav = base.deepCopy();
+        fav.addProperty("mode", "buy");
+        com.google.gson.JsonArray favs = new com.google.gson.JsonArray();
+        for (String f : new String[]{"minecraft:acacia_log", "minecraft:amethyst_shard", "minecraft:andesite"}) favs.add(f);
+        fav.add("favs", favs);
+        Object[][] shots = {{sa, -1, -1, 600L, "side:all"}, {hi, 80, 115, 600L, "side:all"}, {inv, 120, 80, 600L, "side:inv"}, {fav, -1, -1, 700L, "side:all"}};
+        for (int k = 0; k < shots.length; k++) {
+            int scale = 2, W = 360, H = 250;
+            llmarks.client.ui.TradeView v = new llmarks.client.ui.TradeView(layout("trade"), (a, f) -> {}, STAND_IN);
+            v.setCatalog("sell", cat); v.setCatalog("buy", cat);
+            v.setModel(((com.google.gson.JsonObject) shots[k][0]).deepCopy());
+            v.setOpenTab((String) shots[k][4]);
+            v.previewState("", "az", 0);
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            int ox = (W - 340) / 2, oy = (H - 233) / 2;
+            int mx = (Integer) shots[k][1], my = (Integer) shots[k][2];
+            v.render(new Canvas(new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB), scale), W, H, -1000, -1000, 10000);
+            c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+            v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 10000 + (Long) shots[k][3]);
+            ImageIO.write(img, "png", out.resolve("s" + k + ".png").toFile());
         }
     }
 
