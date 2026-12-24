@@ -1,0 +1,9 @@
+{
+  "llfixes.configuration.title": "Live and Let Fixes",
+  "llfixes.configuration.section.llfixes.client.toml": "Marks HUD",
+  "llfixes.configuration.section.llfixes.client.toml.title": "Marks HUD",
+  "llfixes.configuration.showMarksBalance": "Show Marks balance",
+  "llfixes.configuration.showMarksBalance.tooltip": "Always, on change (a few seconds after it changes) or off.",
+  "llfixes.configuration.marksToasts": "Marks toasts",
+  "llfixes.configuration.marksToasts.tooltip": "Show Marks messages as toasts, or as chat lines only."
+}

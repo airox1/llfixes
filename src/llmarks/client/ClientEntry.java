@@ -10,8 +10,11 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class ClientEntry {
     private ClientEntry() {}
 
-    public static void init(IEventBus modBus) {
+    public static void init(IEventBus modBus, net.neoforged.fml.ModContainer container) {
         MarksHud.init(modBus);
+        // Mods > Live and Let Fixes > Config: NeoForge's own config screen for the llfixes options.
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         ScreenRegistry.register(HelloScreen.ID, HelloScreen.MODEL_VERSION, HelloScreen::new);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingIn);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingOut);

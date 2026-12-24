@@ -27,6 +27,10 @@ public final class MarksToasts {
     }
 
     public static void show(ToastData d) {
+        if (llmarks.MarksConfig.toasts() == llmarks.MarksConfig.ToastMode.CHAT_ONLY) {
+            chat(d);
+            return;
+        }
         var toasts = Minecraft.getInstance().getToasts();
         if (d.mergeKey != null) {
             MarksToast old = toasts.getToast(MarksToast.class, d.mergeKey);
@@ -36,6 +40,25 @@ public final class MarksToasts {
             }
         }
         toasts.addToast(new MarksToast(d));
+    }
+
+    // Option "Marks toasts: chat only": the same message as one chat line, in the title's colour.
+    static void chat(ToastData d) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        String title = d.title;
+        if (title.isEmpty()) title = "streak".equals(d.kind) ? "Login streak" : "bounty".equals(d.kind) ? "Bounty on your head!" : "Marks";
+        String text = d.text;
+        if (text.isEmpty() && "streak".equals(d.kind)) text = "Day " + d.day + (d.reward > 0 ? ", +" + Anim.num(d.reward) + " M" : "");
+        net.minecraft.ChatFormatting col = switch (d.kind) {
+            case "warning", "bounty" -> net.minecraft.ChatFormatting.RED;
+            case "marks_in" -> net.minecraft.ChatFormatting.YELLOW;
+            case "streak" -> net.minecraft.ChatFormatting.GOLD;
+            default -> net.minecraft.ChatFormatting.GRAY;
+        };
+        net.minecraft.network.chat.MutableComponent line = net.minecraft.network.chat.Component.literal(title).withStyle(col);
+        if (!text.isEmpty()) line.append(net.minecraft.network.chat.Component.literal(": " + text).withStyle(net.minecraft.ChatFormatting.WHITE));
+        mc.player.displayClientMessage(line, false);
     }
 
     static String defaultIcon(String kind) {

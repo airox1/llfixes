@@ -101,6 +101,9 @@ public final class MarksHud {
         CANVAS.g = g;
         CANVAS.font = mc.font;
         CANVAS.scale = Math.max(1, (int) Math.round(mc.getWindow().getGuiScale()));
+        llmarks.MarksConfig.BalanceMode mode = llmarks.MarksConfig.balance();
+        BalanceHud.alwaysShow = mode == llmarks.MarksConfig.BalanceMode.ALWAYS;
+        BalanceHud.hidden = mode == llmarks.MarksConfig.BalanceMode.OFF;
         long now = Util.getMillis();
         try {
             STATUS_LEFT.render(CANVAS, f, now);

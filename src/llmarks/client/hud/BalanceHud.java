@@ -48,6 +48,8 @@ public final class BalanceHud {
 
     // llfixes option "Show Marks balance: always" (options come in a later step).
     public static boolean alwaysShow = false;
+    // llfixes option "Show Marks balance: off": nothing is drawn (the balance still updates).
+    public static boolean hidden = false;
 
     private boolean known;
     private long target;
@@ -148,6 +150,7 @@ public final class BalanceHud {
     }
 
     public void render(HudCanvas c, HudFrame f, long now) {
+        if (hidden) return;
         float a = alpha(now);
         float right = right(f, now);
         if (a <= 0) return;
