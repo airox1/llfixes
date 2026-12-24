@@ -12,6 +12,7 @@ public final class HudFrame {
     public boolean attackIndicatorHotbar;
     // False in creative (no hearts or hunger): the status markers would float a row above the hotbar, so they hide.
     public boolean hasStatusRows = true;
+    public boolean playerAlive = true;
 
     public static HudFrame of(int screenW, int screenH) {
         HudFrame f = new HudFrame();

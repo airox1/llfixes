@@ -1,4 +1,5 @@
 import llmarks.client.hud.BalanceHud;
+import llmarks.client.hud.BountyHud;
 import llmarks.client.hud.HudCanvas;
 import llmarks.client.hud.HudFrame;
 import llmarks.client.hud.StatusLeftHud;
@@ -215,6 +216,7 @@ public final class HudPreview {
         if (sc.equals("flash")) flash(out);
         else if (sc.equals("scales")) scales(out);
         else if (sc.equals("status")) status(out);
+        else if (sc.equals("bounty")) bounty(out);
     }
 
     // Gain +64, loss -250, then two close gains (+25, +10) that add up and grow the number from 9,990 to 10,025.
@@ -263,6 +265,32 @@ public final class HudPreview {
             if (armor) for (int i = 0; i < 10; i++) c.vanilla("armor_full", f.hotbarX + i * 8, H - 49);
             st.render(c, f, t);
             BufferedImage crop = img.getSubimage((f.hotbarX - 8) * scale, (H - 74) * scale, 110 * scale, 52 * scale);
+            ImageIO.write(crop, "png", out.resolve(String.format("f%04d.png", n++)).toFile());
+        }
+        System.out.println("frames " + n);
+    }
+
+    // Lock-on at 500, close call A (watched), pot rises to 750, close call B (searched), shot away on timeout,
+    // then a 1,250 bounty locks on and is cancelled (dissolve).
+    static void bounty(Path out) throws Exception {
+        int scale = 3, W = 427, H = 240;
+        BountyHud b = new BountyHud();
+        int n = 0;
+        for (long t = 0; t <= 18000; t += 40) {
+            if (t == 200) b.set(500L, null, t);
+            if (t == 2000) b.forceCall(true, t);
+            if (t == 6200) b.set(750L, null, t);
+            if (t == 8000) b.forceCall(false, t);
+            if (t == 12800) b.set(null, "expired", t);
+            if (t == 14400) b.set(1250L, null, t);
+            if (t == 16400) b.set(null, "cancelled", t);
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            HudFrame f = HudFrame.of(W, H);
+            f.leftHeight = f.rightHeight = 49; // after the hearts and food rows
+            scene(c, f);
+            b.render(c, f, t);
+            BufferedImage crop = img.getSubimage((f.hotbarX + 70) * scale, (H - 66) * scale, 120 * scale, 44 * scale);
             ImageIO.write(crop, "png", out.resolve(String.format("f%04d.png", n++)).toFile());
         }
         System.out.println("frames " + n);

@@ -3,6 +3,7 @@ package llmarks.client.hud;
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.Util;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.DeltaTracker;
@@ -26,6 +27,7 @@ public final class MarksHud {
     public static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath("llfixes", "marks_hud");
     public static final BalanceHud BALANCE = new BalanceHud();
     public static final StatusLeftHud STATUS_LEFT = new StatusLeftHud();
+    public static final BountyHud BOUNTY = new BountyHud();
     private static final McCanvas CANVAS = new McCanvas();
 
     private MarksHud() {}
@@ -44,6 +46,7 @@ public final class MarksHud {
     public static void reset() {
         BALANCE.reset();
         STATUS_LEFT.reset();
+        BOUNTY.reset();
     }
 
     // hello_ack: the starting balance, set quietly, plus any status the server already sends with it.
@@ -71,6 +74,16 @@ public final class MarksHud {
             Long day = num(s, "day"), prev = num(s, "prevDay");
             if (day != null) STATUS_LEFT.setStreak(day.intValue(), prev == null ? -1 : prev.intValue(), bool(s, "earnedNow"), now);
         }
+        // bounty: {pot, ended} or null when there is none
+        if (env.has("bounty")) {
+            if (env.get("bounty").isJsonObject()) {
+                JsonObject b = env.getAsJsonObject("bounty");
+                String ended = b.has("ended") && b.get("ended").isJsonPrimitive() ? b.get("ended").getAsString() : null;
+                BOUNTY.set(num(b, "pot"), ended, now);
+            } else if (env.get("bounty").isJsonNull()) {
+                BOUNTY.set(null, null, now);
+            }
+        }
     }
 
     private static void render(GuiGraphics g, DeltaTracker delta) {
@@ -84,19 +97,22 @@ public final class MarksHud {
         f.offhandLeft = player.getMainArm().getOpposite() == HumanoidArm.LEFT;
         f.attackIndicatorHotbar = mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR;
         f.hasStatusRows = mc.gameMode.canHurtPlayer();
+        f.playerAlive = player.isAlive() && !(mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen);
         CANVAS.g = g;
         CANVAS.font = mc.font;
         CANVAS.scale = Math.max(1, (int) Math.round(mc.getWindow().getGuiScale()));
         long now = Util.getMillis();
         try {
             STATUS_LEFT.render(CANVAS, f, now);
+            BOUNTY.render(CANVAS, f, now);
             BALANCE.render(CANVAS, f, now);
         } finally {
             CANVAS.g = null;
         }
     }
 
-    // Test command, client only: /llmarks hud gain <n> | loss <n> | set <n> | show | afk on|off | streak <day> [prevDay]. Only changes what this client draws.
+    // Test command, client only: /llmarks hud gain <n> | loss <n> | set <n> | show | afk on|off | streak <day> [prevDay]
+    // | bounty set <pot> | bounty end <expired|died|claimed|cancelled> | bounty watched | bounty searched. Only changes what this client draws.
     private static void onClientCommands(RegisterClientCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("llmarks").then(Commands.literal("hud")
                 .then(Commands.literal("gain").then(Commands.argument("n", LongArgumentType.longArg(1))
@@ -120,13 +136,30 @@ public final class MarksHud {
                 .then(Commands.literal("streak").then(Commands.argument("day", IntegerArgumentType.integer(0, 9999))
                         .executes(c -> {
                             int d = IntegerArgumentType.getInteger(c, "day");
-                            STATUS_LEFT.setStreak(d, d, false, Util.getMillis());
+                            STATUS_LEFT.setStreak(d, d, true, Util.getMillis());
                             return 1;
                         })
                         .then(Commands.argument("prevDay", IntegerArgumentType.integer(0, 9999)).executes(c -> {
                             STATUS_LEFT.setStreak(IntegerArgumentType.getInteger(c, "day"), IntegerArgumentType.getInteger(c, "prevDay"), true, Util.getMillis());
                             return 1;
                         }))))
+                .then(Commands.literal("bounty")
+                        .then(Commands.literal("set").then(Commands.argument("pot", LongArgumentType.longArg(1)).executes(c -> {
+                            BOUNTY.set(LongArgumentType.getLong(c, "pot"), null, Util.getMillis());
+                            return 1;
+                        })))
+                        .then(Commands.literal("end").then(Commands.argument("reason", StringArgumentType.word()).executes(c -> {
+                            BOUNTY.set(null, StringArgumentType.getString(c, "reason"), Util.getMillis());
+                            return 1;
+                        })))
+                        .then(Commands.literal("watched").executes(c -> {
+                            BOUNTY.forceCall(true, Util.getMillis());
+                            return 1;
+                        }))
+                        .then(Commands.literal("searched").executes(c -> {
+                            BOUNTY.forceCall(false, Util.getMillis());
+                            return 1;
+                        })))
                 .then(Commands.literal("show").executes(c -> {
                     if (!BALANCE.known()) BALANCE.set(12416, true, Util.getMillis());
                     BALANCE.poke(Util.getMillis());

@@ -40,7 +40,6 @@ public final class StatusLeftHud {
     private long streakAt = Long.MIN_VALUE;
     private boolean streakQueued;
     private BalanceHud.Roll streakRoll;
-    private boolean shownThisLogin;
 
     private float yFrom = Float.NaN, yTo = Float.NaN;
     private long yMoveAt;
@@ -51,7 +50,6 @@ public final class StatusLeftHud {
         streakFrom = streakTo = -1;
         streakQueued = false;
         streakRoll = null;
-        shownThisLogin = false;
         yFrom = yTo = Float.NaN;
     }
 
@@ -67,15 +65,10 @@ public final class StatusLeftHud {
         afkSince = Long.MIN_VALUE;
     }
 
-    // The streak from the server. earnedNow = the day just paid (after 10 active minutes): roll prevDay -> day.
-    // Otherwise the first time a streak arrives after login it shows the current day with no roll.
+    // The streak from the server. It shows only when the streak pays (earnedNow: the server sends it when the payout
+    // fires), rolling prevDay -> day. Every other streak field just updates the numbers, so full-state pushes are safe.
     public void setStreak(int day, int prevDay, boolean earnedNow, long now) {
-        if (earnedNow) {
-            queueStreak(prevDay < 0 ? day : prevDay, day, now);
-        } else if (!shownThisLogin && day > 0) {
-            queueStreak(day, day, now);
-        }
-        shownThisLogin = true;
+        if (earnedNow) queueStreak(prevDay < 0 ? day : prevDay, day, now);
     }
 
     private void queueStreak(int from, int to, long now) {
