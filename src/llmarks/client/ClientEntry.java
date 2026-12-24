@@ -16,12 +16,9 @@ public final class ClientEntry {
         container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
                 net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         ScreenRegistry.register(HelloScreen.ID, HelloScreen.MODEL_VERSION, HelloScreen::new);
-        // Work in progress: the Trade screen is only offered to the server with -Dllfixes.wipScreens=true,
-        // so a half-built screen never replaces the chest menus by accident.
-        if (Boolean.getBoolean("llfixes.wipScreens")) {
-            ScreenRegistry.register(TradeScreen.ID, TradeScreen.MODEL_VERSION, TradeScreen::new);
-            ScreenRegistry.register(BankScreen.ID, BankScreen.MODEL_VERSION, BankScreen::new);
-        }
+        // The Marks Exchange and the Bank (his word Dec 24: on in the test build, no Java flag needed).
+        ScreenRegistry.register(TradeScreen.ID, TradeScreen.MODEL_VERSION, TradeScreen::new);
+        ScreenRegistry.register(BankScreen.ID, BankScreen.MODEL_VERSION, BankScreen::new);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingIn);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingOut);
     }

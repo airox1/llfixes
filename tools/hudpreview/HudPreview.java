@@ -722,6 +722,7 @@ public final class HudPreview {
                 {bld, "side:builder", -1, -1, 700L, false, 16},
                 {bcf, "side:builder", -1, -1, 700L, true, 16},
                 {locked, "side:all", 25, 160, 700L, true, 1},
+                {bld, "side:builder", -1, -1, 700L, true, 16},
         };
         for (int k = 0; k < shots.length; k++) {
             int scale = 2, W = 360, H = 250;
