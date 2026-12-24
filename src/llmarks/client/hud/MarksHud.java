@@ -114,7 +114,25 @@ public final class MarksHud {
     // Test command, client only: /llmarks hud gain <n> | loss <n> | set <n> | show | afk on|off | streak <day> [prevDay]
     // | bounty set <pot> | bounty end <expired|died|claimed|cancelled> | bounty watched | bounty searched. Only changes what this client draws.
     private static void onClientCommands(RegisterClientCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("llmarks").then(Commands.literal("hud")
+        event.getDispatcher().register(Commands.literal("llmarks").then(Commands.literal("toast")
+                .then(Commands.literal("quest").executes(c -> toast("marks_in", "minecraft:book", "Quest reward", "+250 M")))
+                .then(Commands.literal("boss").executes(c -> toast("marks_in", "minecraft:nether_star", "Weekly boss payout", "+1,200 M")))
+                .then(Commands.literal("claimed").executes(c -> toast("marks_in", "minecraft:iron_sword", "Bounty claimed", "+750 M")))
+                .then(Commands.literal("sale").executes(c -> toast("marks_in", "minecraft:iron_ingot", "Stall sale", "Iron Ingot for 64 M")))
+                .then(Commands.literal("paused").executes(c -> toast("warning", "minecraft:barrier", "Stall paused", "Not enough for rent.")))
+                .then(Commands.literal("stock").executes(c -> toast("info", "minecraft:clock", "Weekly stock", "New stock is in.")))
+                .then(Commands.literal("coin").executes(c -> toast("marks_in", "coin", "Welcome", "+100 M to start")))
+                .then(Commands.literal("bounty").executes(c -> toast("bounty", "target", "Bounty on your head!", "750 M, set by Steve")))
+                .then(Commands.literal("streak").then(Commands.argument("day", IntegerArgumentType.integer(1, 9999)).executes(c -> {
+                    ToastData d = new ToastData();
+                    d.kind = "streak";
+                    d.day = IntegerArgumentType.getInteger(c, "day");
+                    d.weekPos = Math.min(7, d.day);
+                    d.reward = 40;
+                    MarksToasts.show(d);
+                    return 1;
+                }))))
+                .then(Commands.literal("hud")
                 .then(Commands.literal("gain").then(Commands.argument("n", LongArgumentType.longArg(1))
                         .executes(c -> test(c.getSource(), LongArgumentType.getLong(c, "n")))))
                 .then(Commands.literal("loss").then(Commands.argument("n", LongArgumentType.longArg(1))
@@ -165,6 +183,16 @@ public final class MarksHud {
                     BALANCE.poke(Util.getMillis());
                     return 1;
                 }))));
+    }
+
+    private static int toast(String kind, String icon, String title, String text) {
+        ToastData d = new ToastData();
+        d.kind = kind;
+        d.icon = icon;
+        d.title = title;
+        d.text = text;
+        MarksToasts.show(d);
+        return 1;
     }
 
     private static int test(CommandSourceStack src, long delta) {

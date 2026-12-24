@@ -55,6 +55,42 @@ final class McCanvas implements HudCanvas {
     }
 
     @Override
+    public void text(String text, float x, float y, int argb, int shadowArgb) {
+        if ((argb >>> 24) < 4) return;
+        g.pose().pushPose();
+        g.pose().translate(snap(x), snap(y), 0);
+        g.drawString(font, text, 1, 1, shadowArgb, false);
+        g.drawString(font, text, 0, 0, argb, false);
+        g.pose().popPose();
+    }
+
+    private static final Map<String, net.minecraft.world.item.Item> ITEMS = new HashMap<>();
+
+    @Override
+    public boolean item(String id, int count, float x, float y) {
+        if (id == null) return false;
+        net.minecraft.world.item.Item item = ITEMS.computeIfAbsent(id, i -> {
+            ResourceLocation rl = ResourceLocation.tryParse(i);
+            if (rl == null) return net.minecraft.world.item.Items.AIR;
+            return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(rl);
+        });
+        if (item == null || item == net.minecraft.world.item.Items.AIR) return false;
+        g.pose().pushPose();
+        g.pose().translate(snap(x), snap(y), 0);
+        g.renderFakeItem(new net.minecraft.world.item.ItemStack(item, Math.max(1, count)), 0, 0);
+        g.pose().popPose();
+        return true;
+    }
+
+    @Override
+    public void vanillaSprite(String path, float x, float y, int w, int h) {
+        g.pose().pushPose();
+        g.pose().translate(snap(x), snap(y), 0);
+        g.blitSprite(ResourceLocation.withDefaultNamespace(path), 0, 0, w, h);
+        g.pose().popPose();
+    }
+
+    @Override
     public void sprite(String name, float x, float y, int u, int v, int w, int h, int texW, int texH, float drawScale, float alpha, int rgb) {
         if (alpha <= 0.004f) return;
         RenderSystem.enableBlend();

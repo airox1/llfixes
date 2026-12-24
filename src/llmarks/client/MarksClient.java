@@ -91,7 +91,7 @@ public final class MarksClient {
                     llmarks.client.hud.MarksHud.onHud(env);
                     if (llmarks.client.hud.MarksHud.BALANCE.known()) balance = llmarks.client.hud.MarksHud.BALANCE.balance();
                 }
-                case "toast" -> say(env);
+                case "toast" -> llmarks.client.hud.MarksToasts.onToast(env);
                 case "catalog" -> {
                     String key = str(env, "screen") + "/" + str(env, "list");
                     CATALOGS.put(key, env);

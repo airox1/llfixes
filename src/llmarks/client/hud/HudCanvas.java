@@ -12,6 +12,16 @@ public interface HudCanvas {
     // MC text with MC's own shadow. argb alpha below 4 draws nothing (MC would draw it opaque).
     void text(String text, float x, float y, int argb);
 
+    // MC text with a given shadow colour (drawn 1 px down-right), for colours whose spec shadow isn't MC's own.
+    void text(String text, float x, float y, int argb, int shadowArgb);
+
+    // A Minecraft item icon (16x16) drawn by Minecraft's item renderer; id like "minecraft:iron_sword".
+    // Returns false if there is no such item.
+    boolean item(String id, int count, float x, float y);
+
+    // A vanilla GUI sprite (textures/gui/sprites/<path>.png), for the toast panels of vanilla toasts.
+    void vanillaSprite(String path, float x, float y, int w, int h);
+
     // Part of one of our textures (textures/gui/marks/hud/<name>.png), drawn at drawScale (1 = native),
     // with alpha and an RGB tint multiplied in (0xFFFFFF = none).
     void sprite(String name, float x, float y, int u, int v, int w, int h, int texW, int texH, float drawScale, float alpha, int rgb);

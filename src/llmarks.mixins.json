@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "llmarks.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ToastComponentMixin"],
+  "injectors": { "defaultRequire": 0 }
+}

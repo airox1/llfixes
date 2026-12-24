@@ -19,6 +19,9 @@ displayTest="IGNORE_ALL_VERSION"
 [[mixins]]
 config="llsoulfix.mixins.json"
 
+[[mixins]]
+config="llmarks.mixins.json"
+
 [[dependencies.llfixes]]
 modId="minecraft"
 type="required"

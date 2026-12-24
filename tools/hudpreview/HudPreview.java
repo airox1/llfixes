@@ -3,6 +3,9 @@ import llmarks.client.hud.BountyHud;
 import llmarks.client.hud.HudCanvas;
 import llmarks.client.hud.HudFrame;
 import llmarks.client.hud.StatusLeftHud;
+import llmarks.client.hud.ToastArt;
+import llmarks.client.hud.ToastData;
+import llmarks.client.hud.ToastLayout;
 
 import javax.imageio.ImageIO;
 import java.awt.AlphaComposite;
@@ -146,6 +149,27 @@ public final class HudPreview {
             g.setComposite(AlphaComposite.SrcOver);
         }
 
+        public void text(String t, float x, float y, int argb, int shadowArgb) {
+            if ((argb >>> 24) < 4) return;
+            glyphs(t, snap(x) + 1, snap(y) + 1, shadowArgb);
+            glyphs(t, snap(x), snap(y), argb);
+        }
+
+        public boolean item(String id, int count, float x, float y) {
+            String n = id.substring(id.indexOf(':') + 1);
+            Path p = mc.resolve("assets/minecraft/textures/item/" + n + ".png");
+            if (!Files.exists(p)) p = mc.resolve("assets/minecraft/textures/item/" + n + "_00.png");
+            if (!Files.exists(p)) return false;
+            BufferedImage im = img(p);
+            blit(im, snap(x), snap(y), 0, 0, 16, 16, 1, 1, 0xFFFFFF);
+            return true;
+        }
+
+        public void vanillaSprite(String path, float x, float y, int w, int h) {
+            BufferedImage im = img(mc.resolve("assets/minecraft/textures/gui/sprites/" + path + ".png"));
+            blit(im, snap(x), snap(y), 0, 0, Math.min(w, im.getWidth()), Math.min(h, im.getHeight()), 1, 1, 0xFFFFFF);
+        }
+
         public int[] pixels(String name) {
             BufferedImage im = img(ours.resolve(name + ".png"));
             return im.getRGB(0, 0, im.getWidth(), im.getHeight(), null, 0, im.getWidth());
@@ -217,6 +241,7 @@ public final class HudPreview {
         else if (sc.equals("scales")) scales(out);
         else if (sc.equals("status")) status(out);
         else if (sc.equals("bounty")) bounty(out);
+        else if (sc.equals("toasts")) toasts(out);
     }
 
     // Gain +64, loss -250, then two close gains (+25, +10) that add up and grow the number from 9,990 to 10,025.
@@ -294,6 +319,77 @@ public final class HudPreview {
             ImageIO.write(crop, "png", out.resolve(String.format("f%04d.png", n++)).toFile());
         }
         System.out.println("frames " + n);
+    }
+
+    // Toasts through ToastLayout: quest reward, weekly stock (waits for the first to land), a vanilla advancement toast,
+    // the bounty toast and the streak toast. Each stays 5 s after landing, like vanilla.
+    static final class PToast {
+        ToastData d; boolean vanilla; long hold = 5000; long landedAt = -1;
+    }
+
+    static ToastData td(String kind, String icon, String title, String text) {
+        ToastData d = new ToastData(); d.kind = kind; d.icon = icon; d.title = title; d.text = text; return d;
+    }
+
+    static void toasts(Path out) throws Exception {
+        int scale = 3, W = 427, H = 240;
+        ToastLayout<PToast> layout = new ToastLayout<>();
+        java.util.ArrayDeque<PToast> q = new java.util.ArrayDeque<>();
+        int n = 0;
+        for (long t = 0; t <= 15000; t += 40) {
+            final long now = t;
+            if (t == 200) { PToast p = new PToast(); p.d = td("marks_in", "minecraft:book", "Quest reward", "+250 M"); q.add(p); }
+            if (t == 320) { PToast p = new PToast(); p.d = td("info", "minecraft:clock", "Weekly stock", "New stock is in."); q.add(p); }
+            if (t == 440) { PToast p = new PToast(); p.vanilla = true; p.d = td("", "minecraft:diamond", "Advancement Made!", "Diamonds!"); q.add(p); }
+            if (t == 2400) { PToast p = new PToast(); p.d = td("bounty", "target", "Bounty on your head!", "750 M, set by Steve"); q.add(p); }
+            if (t == 6600) { PToast p = new PToast(); ToastData d = new ToastData(); d.kind = "streak"; d.day = 12; d.weekPos = 7; d.reward = 80; p.d = d; q.add(p); }
+            if (t == 6700) { PToast p = new PToast(); p.d = td("marks_in", "coin", "Playtime pay", "+15 M"); q.add(p); }
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            c.g.setColor(new Color(0x78A8E8)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+            c.g.setColor(Color.WHITE); c.g.fillRect(250 * scale, 120 * scale, 40 * scale, 8 * scale); c.g.fillRect(330 * scale, 60 * scale, 50 * scale, 8 * scale);
+            layout.render(W, q, new ToastLayout.Adapter<>() {
+                public int width(PToast p) { return 160; }
+                public int slots(PToast p) { return 1; }
+                public boolean render(PToast p, float x, float y, long since) {
+                    ToastLayout<PToast>.Entry e = layout.find(p);
+                    boolean landed = e != null && e.landed(now);
+                    Shifted sh = new Shifted(c, x, y);
+                    if (p.vanilla) {
+                        sh.vanillaSprite("toast/advancement", 0, 0, 160, 32);
+                        sh.text("Advancement Made!", 30, 7, 0xFFFFFF00, 0xFF3F3F00);
+                        sh.text("Diamonds!", 30, 18, 0xFFFFFFFF);
+                        sh.item("minecraft:diamond", 1, 8, 8);
+                    } else {
+                        ToastArt.render(sh, p.d, landed ? since : -1);
+                    }
+                    return landed && since >= p.hold;
+                }
+                public void sound(PToast p, boolean in) {}
+            }, now);
+            BufferedImage crop = img.getSubimage((W - 180) * scale, 0, 180 * scale, 200 * scale);
+            ImageIO.write(crop, "png", out.resolve(String.format("f%04d.png", n++)).toFile());
+        }
+        System.out.println("frames " + n);
+    }
+
+    // A canvas moved to a toast's position (the game does this with the pose stack).
+    static final class Shifted implements HudCanvas {
+        final Canvas c; final float ox, oy;
+        Shifted(Canvas c, float ox, float oy) { this.c = c; this.ox = c.snap(ox); this.oy = oy; }
+        public int guiScale() { return c.guiScale(); }
+        public int width(String t) { return c.width(t); }
+        public void text(String t, float x, float y, int argb) { c.text(t, ox + x, oy + y, argb); }
+        public void text(String t, float x, float y, int argb, int sh) { c.text(t, ox + x, oy + y, argb, sh); }
+        public boolean item(String id, int count, float x, float y) { return c.item(id, count, ox + x, oy + y); }
+        public void vanillaSprite(String p, float x, float y, int w, int h) { c.vanillaSprite(p, ox + x, oy + y, w, h); }
+        public void sprite(String n, float x, float y, int u, int v, int w, int h, int tw, int th, float ds, float a, int rgb) { c.sprite(n, ox + x, oy + y, u, v, w, h, tw, th, ds, a, rgb); }
+        public int[] pixels(String n) { return c.pixels(n); }
+        public void beginPixels(float x, float y) { c.beginPixels(ox + x, oy + y); }
+        public void pixel(int px, int py, int argb) { c.pixel(px, py, argb); }
+        public void endPixels() { c.endPixels(); }
+        public void clip(int x0, int y0, int x1, int y1) { c.clip((int) ox + x0, (int) oy + y0, (int) ox + x1, (int) oy + y1); }
+        public void endClip() { c.endClip(); }
     }
 
     // Still: the balance at GUI scales 1-6, and the off-hand / left-handed placements, mid-flash.
