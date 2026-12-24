@@ -55,6 +55,7 @@ public final class TradeView {
         if (!oldMode.equals(mode())) fallBackTab();
         if (model.has("item") && model.get("item").isJsonObject()) selected = str(model.getAsJsonObject("item"), "id", selected);
         dirty = true;
+        onModelPanel();
     }
 
     // Weekly / Builder / Your inventory fall back to All when the mode switches and the tab isn't there.
@@ -87,11 +88,11 @@ public final class TradeView {
         drawTopTabs(c);
         drawSideTabs(c);
         drawSwitch(c);
-        drawTitleAndBalance(c);
+        drawTitleAndBalance(c, now);
         drawSearch(c);
         drawGrid(c, now);
         drawScrollbar(c);
-        drawButtons(c);
+        drawButtons(c, now);
         drawTooltip(c);
     }
 
@@ -185,18 +186,35 @@ public final class TradeView {
         return ((rgb & 0xFCFCFC) >> 2);
     }
 
-    void drawTitleAndBalance(HudCanvas c) {
+    // Balance count: eases to the new value over 400 ms when it changes; the coin shimmers once on a trade.
+    long balShown = Long.MIN_VALUE, balFrom, balTo;
+    long balAt, shimmerAt = -100000;
+
+    long shownBalance(long now) {
+        long b = num(model, "balance", 0);
+        if (balShown == Long.MIN_VALUE) { balShown = balFrom = balTo = b; balAt = now; }
+        if (b != balTo) { balFrom = balShown; balTo = b; balAt = now; }
+        float p = Anim.clamp01((now - balAt) / 400f);
+        p = 1 - (1 - p) * (1 - p);
+        balShown = balFrom + Math.round((balTo - balFrom) * p);
+        return balShown;
+    }
+
+    void drawTitleAndBalance(HudCanvas c, long now) {
         JsonObject text = L.obj("text");
         JsonObject t = text.getAsJsonObject("title");
         Layout.textCentred(c, str(model, "title", "Marks Exchange"), ox + Layout.f(t, "cx", 179), oy + Layout.f(t, "cy", 35),
                 Layout.rgb(t, "col", 0xFADE96), Layout.rgb(t, "shadow", 0x28160A));
         JsonObject b = text.getAsJsonObject("balance");
-        String bal = Anim.commas(num(model, "balance", 0));
+        String bal = Anim.commas(shownBalance(now));
         int bw = c.width(bal);
         c.text(bal, ox + Layout.i(b, "right", 317) - bw, oy + Layout.f(b, "cy", 34) - 4,
                 0xFF000000 | Layout.rgb(b, "col", 0xFFD66E), 0xFF000000 | Layout.rgb(b, "shadow", 0x462E0A));
         JsonObject coin = L.obj("balance_coin");
-        L.draw(c, "marks_coin_static", ox + Layout.i(coin, "x", 245), oy + Layout.i(coin, "y", 27), 1f);
+        int sf = (int) ((now - shimmerAt) / 40);
+        if (sf >= 0 && sf < 16) // 16 frames of 17 px down the shimmer strip
+            c.sprite(L.tex("marks_coin_shimmer"), ox + Layout.i(coin, "x", 245), oy + Layout.i(coin, "y", 27), 0, sf * 17, 17, 17, 17, 272, 1f, 1f, 0xFFFFFF);
+        else L.draw(c, "marks_coin_static", ox + Layout.i(coin, "x", 245), oy + Layout.i(coin, "y", 27), 1f);
     }
 
     // ---- search, scrollbar, buttons ----
@@ -250,7 +268,7 @@ public final class TradeView {
         L.draw(c, grip, x, y + (h - gh) / 2, 1f);
     }
 
-    void drawButtons(HudCanvas c) {
+    void drawButtons(HudCanvas c, long now) {
         // History (scroll icon)
         button(c, "history_btn", true);
         L.halfOrSmall(c, "icon_scroll_2x", "icon_scroll_small", ox + L.x("history_btn_normal"), oy + L.y("history_btn_normal") + pressDy("history_btn"), 16, 16);
@@ -261,11 +279,7 @@ public final class TradeView {
             L.halfOrSmall(c, ok ? "icon_pouch_2x" : "icon_pouch_disabled_2x", "icon_pouch_small",
                     ox + L.x("sellall_btn_normal"), oy + L.y("sellall_btn_normal") + pressDy("sellall_btn"), 16, 16);
         }
-        // Undo
-        boolean undo = model.has("undo") && model.get("undo").isJsonObject();
-        L.place(c, undo ? (over("undo_active") ? "undo_hover" : "undo_active") : "undo_disabled", ox, oy);
-        // Trade button: greyed until an item is picked
-        L.place(c, "trade_disabled", ox, oy);
+        drawPanel(c, now);
     }
 
     String pressed; // button key held down
@@ -286,6 +300,301 @@ public final class TradeView {
             if (id.equals(str(b, "id", ""))) return str(b, "state", "ok");
         }
         return "disabled";
+    }
+
+    // ---- right panel: item, amount, trade, undo, notice (step 3) ----
+
+    final java.util.Map<String, Integer> amounts = new java.util.HashMap<>(); // per item, for this visit
+    boolean amountFocused;
+    String amountTyped;          // digits while typing in the amount box
+    long lastQuoteAt = -100000;
+    boolean quoteWanted;
+    long undoEnd = -1;           // when the undo runs out (screen clock)
+    boolean undoFresh;
+    JsonObject notice;           // {kind, text}
+    long noticeAt = -1;
+    boolean noticeFresh;
+    long shakeAt = -100000, nudgeAt = -100000;
+    long heldSince = -1, lastRepeat;
+    String heldKey;              // qty_minus / qty_plus held down
+    int heldStep;
+    long now;                    // last render time
+
+    JsonObject item() {
+        return model.has("item") && model.get("item").isJsonObject() ? model.getAsJsonObject("item") : null;
+    }
+
+    JsonObject quote() {
+        JsonObject it = item();
+        if (it != null && it.has("quote") && it.get("quote").isJsonObject()) return it.getAsJsonObject("quote");
+        return model.has("quote") && model.get("quote").isJsonObject() ? model.getAsJsonObject("quote") : null;
+    }
+
+    int maxAmount() {
+        JsonObject it = item();
+        return it == null ? 0 : (int) num(it, "max", 0);
+    }
+
+    int amount() {
+        if (selected == null) return 1;
+        return Math.max(1, amounts.getOrDefault(selected, 1));
+    }
+
+    void setAmount(int n) {
+        if (selected == null) return;
+        int max = Math.max(1, maxAmount());
+        n = Math.max(1, Math.min(max, n));
+        if (n != amount()) {
+            amounts.put(selected, n);
+            quoteWanted = true;
+        }
+    }
+
+    // The server's answer: the env notice and sound come with a model (TradeScreen passes them on).
+    JsonObject lastNoticeRef;
+
+    public void setNotice(JsonObject n, String sound) {
+        if (n != null && n != lastNoticeRef) {
+            lastNoticeRef = n;
+            notice = n;
+            noticeFresh = true;
+        }
+        if ("trade_ok".equals(sound)) shimmerAt = now;
+        if ("cant_afford".equals(sound)) shakeAt = now;
+    }
+
+    void onModelPanel() {
+        JsonObject u = model.has("undo") && model.get("undo").isJsonObject() ? model.getAsJsonObject("undo") : null;
+        if (u == null) undoEnd = -1;
+        else undoFresh = true;
+        // keep the remembered amount inside what the server allows now (afford / own / today's limit)
+        JsonObject it = item();
+        if (it != null && selected != null && amounts.containsKey(selected)) {
+            int max = maxAmount();
+            if (max > 0 && amounts.get(selected) > max) amounts.put(selected, max);
+        }
+    }
+
+    void drawPanel(HudCanvas c, long now) {
+        this.now = now;
+        if (undoFresh) {
+            JsonObject u = model.getAsJsonObject("undo");
+            undoEnd = now + (long) num(u, "msLeft", 10000);
+            undoFresh = false;
+        }
+        if (noticeFresh) {
+            noticeAt = now;
+            noticeFresh = false;
+        }
+        repeatHeld(now);
+        if (quoteWanted && now - lastQuoteAt >= 150 && selected != null) {
+            quoteWanted = false;
+            lastQuoteAt = now;
+            JsonObject f = new JsonObject();
+            f.addProperty("entryId", selected);
+            f.addProperty("qty", amount());
+            host.act("quote", f);
+        }
+        JsonObject it = item();
+        String id = it != null ? str(it, "id", selected) : selected;
+        boolean have = id != null;
+        JsonObject text = L.obj("text");
+        if (have) {
+            // name strip
+            JsonObject nm = text.getAsJsonObject("item_name");
+            String name = it != null && it.has("label") ? str(it, "label", "") : info == null ? id : info.name(id);
+            if (info != null && id != null) name = info.name(id); // the player's own language
+            int x0 = Layout.i(nm, "x0", 229), x1 = Layout.i(nm, "x1", 313);
+            float cy = Layout.f(nm, "cy", 79);
+            int w = c.width(name);
+            if (w <= x1 - x0) {
+                Layout.textCentred(c, name, ox + (x0 + x1) / 2f, oy + cy, 0xFFFFFF, shadowOf(0xFFFFFF));
+            } else {
+                // too long: shown from the start; slides slowly to show the rest while the mouse is on it (no scaling)
+                float off = 0;
+                if (over(x0, (int) cy - 6, x1 - x0, 12)) {
+                    float span = w - (x1 - x0), t = (now % (long) (span * 60 + 2400)) / 60f;
+                    off = Math.max(0, Math.min(span, t - 20));
+                }
+                c.clip((int) (ox + x0), (int) (oy + cy - 6), (int) (ox + x1), (int) (oy + cy + 6));
+                c.text(name, ox + x0 - Math.round(off), oy + cy - 4, 0xFFFFFFFF);
+                c.endClip();
+            }
+            // showcase: MC item at 2x
+            JsonObject sc = L.obj("showcase_item");
+            c.item(id, 1, ox + Layout.i(sc, "x", 255), oy + Layout.i(sc, "y", 97), 2);
+            // favourite star
+            boolean fav = it != null && it.has("fav") && it.get("fav").getAsBoolean();
+            button(c, "fav_btn", true);
+            boolean hov = over("fav_btn_normal");
+            L.halfOrSmall(c, fav ? "icon_star_2x" : hov ? "icon_star_hover_2x" : "icon_star_off_2x", fav ? "icon_star_small" : null,
+                    ox + L.x("fav_btn_normal"), oy + L.y("fav_btn_normal") + pressDy("fav_btn"), 16, 16);
+            // panel lines: Each (with the mini coin), You have / Stock
+            JsonArray lines = it != null ? arr(it, "lines") : new JsonArray();
+            JsonObject eachL = text.getAsJsonObject("each_label"), stockL = text.getAsJsonObject("stock_label");
+            int lab = Layout.rgb(eachL, "col", 0xECD6AC), labSh = Layout.rgb(eachL, "shadow", 0x462C16);
+            for (int i = 0; i < Math.min(2, lines.size()); i++) {
+                JsonObject ln = lines.get(i).getAsJsonObject();
+                JsonObject at = i == 0 ? eachL : stockL;
+                float ly = oy + Layout.i(at, "y", 165);
+                String lt = str(ln, "label", ""), v = str(ln, "value", "");
+                if (i == 0) {
+                    // "1 M per 4 items" doesn't fit beside "Each": show it as "4 for  1 (coin)"; the coin stands for M
+                    java.util.regex.Matcher pm = java.util.regex.Pattern.compile("^([\\d,.]+) M per ([\\d,]+) items?$").matcher(v);
+                    if (pm.matches()) { lt = pm.group(2) + " for"; v = pm.group(1); }
+                    else if (v.endsWith(" M")) v = v.substring(0, v.length() - 2);
+                }
+                c.text(lt, ox + Layout.i(at, "x", 228), ly, 0xFF000000 | lab, 0xFF000000 | labSh);
+                if (i == 0) {
+                    int right = text.has("each_value_right") ? text.get("each_value_right").getAsInt() : 306;
+                    c.text(v, ox + right - c.width(v), ly, 0xFFFFFFFF);
+                    int mc = text.has("mini_coin_x") ? text.get("mini_coin_x").getAsInt() : 308;
+                    L.draw(c, "marks_coin_small", ox + mc, ly - 1.5f, 1f);
+                } else {
+                    int right = text.has("stock_value_right") ? text.get("stock_value_right").getAsInt() : 314;
+                    c.text(v, ox + right - c.width(v), ly, 0xFFFFFFFF);
+                }
+            }
+        }
+        // amount row
+        int amt = amount(), max = maxAmount();
+        boolean minusOk = have && amt > 1, plusOk = have && amt < max;
+        float nd = now - nudgeAt < 200 ? (float) Math.round(Math.sin((now - nudgeAt) / 200.0 * Math.PI * 3) * 1) : 0;
+        qtyButton(c, "qty_minus", minusOk, minusOk ? 0 : nd);
+        qtyButton(c, "qty_plus", plusOk, 0);
+        L.place(c, amountFocused ? "qty_field_focused" : "qty_field_normal", ox, oy);
+        if (have) {
+            JsonObject a = text.getAsJsonObject("amount");
+            String at = amountFocused && amountTyped != null ? amountTyped : Anim.commas(amt);
+            if (amountFocused && (now / 500) % 2 == 0) at = at + "_";
+            Layout.textCentred(c, at, ox + Layout.f(a, "cx", 271), oy + Layout.f(a, "cy", 149), 0xFFFFFF, shadowOf(0xFFFFFF));
+        }
+        drawNotice(c, now);
+        drawTradeButton(c, now, have);
+        drawUndo(c, now);
+    }
+
+    void qtyButton(HudCanvas c, String key, boolean ok, float dx) {
+        String st = !ok ? "disabled" : key.equals(pressed) ? "pressed" : over(key + "_normal") ? "hover" : "normal";
+        L.place(c, key + "_" + st, ox, oy, dx, 0, 1f);
+    }
+
+    String quoteState() {
+        JsonObject q = quote();
+        if (q == null) return null;
+        if (q.has("ok") && q.get("ok").getAsBoolean()) return "ok";
+        return str(q, "state", "none");
+    }
+
+    boolean quoteMatches() {
+        JsonObject q = quote();
+        return q != null && (!q.has("n") || (long) num(q, "n", 0) == amount());
+    }
+
+    void drawTradeButton(HudCanvas c, long now, boolean have) {
+        String qs = quoteState();
+        boolean ok = have && "ok".equals(qs);
+        boolean poor = have && "poor".equals(qs); // can't afford: stays red, shakes on click
+        float dx = 0;
+        if (now - shakeAt < 300) dx = (float) Math.round(Math.sin((now - shakeAt) / 300.0 * Math.PI * 4) * 2 * (1 - (now - shakeAt) / 300.0));
+        String key = sell() ? "trade_sell" : "trade_buy";
+        String st;
+        if (ok || poor) st = key + "_" + ("trade".equals(pressed) ? "pressed" : over(key + "_normal") ? "hover" : "normal");
+        else if (have && ("soldout".equals(qs) || "limit".equals(qs) || "room".equals(qs) || "capped".equals(qs))) st = "trade_soldout";
+        else st = "trade_disabled";
+        L.place(c, st, ox, oy, dx, 0, 1f);
+        if (!have) return;
+        JsonObject q = quote();
+        String price;
+        if (q != null && q.has("pay")) price = Anim.commas((long) num(q, "pay", 0));
+        else if (q != null && q.has("cost")) price = Anim.commas((long) num(q, "cost", 0));
+        else if (q != null && "poor".equals(qs) && q.has("need")) price = Anim.commas((long) num(q, "need", 0)); // what it would cost
+        else price = "";
+        if (price.isEmpty() && !ok) return;
+        JsonObject b = L.obj(key + "_normal"), tc = L.obj("trade_coin");
+        float coinW = 17 * 0.625f, gap = 3, tw = c.width(price);
+        float total = coinW + gap + tw;
+        float bx = Layout.i(b, "x", 252), bw = Layout.i(b, "w", 64);
+        float x = ox + bx + (bw - total) / 2f + dx, cy = oy + Layout.f(tc, "y_centre", 201) + ("trade".equals(pressed) && (ok || poor) ? 1 : 0);
+        c.sprite(L.tex("marks_coin_static"), x, cy - coinW / 2f, 0, 0, 17, 17, 17, 17, 0.625f, ok || poor ? 1f : 0.5f, 0xFFFFFF);
+        int col = ok || poor ? 0xFFFFFFFF : 0xFFB8A890;
+        c.text(price, x + coinW + gap, cy - 4, col);
+    }
+
+    void drawUndo(HudCanvas c, long now) {
+        boolean live = undoEnd > now && "ok".equals(buttonState("undo"));
+        if (!live) {
+            L.place(c, "undo_disabled", ox, oy);
+            return;
+        }
+        if ("undo".equals(pressed)) { L.place(c, "undo_pressed", ox, oy); return; }
+        // the gold drains out of the arrow over the 10 seconds, one row about every 0.83 s
+        long left = undoEnd - now;
+        int k = Math.max(0, Math.min(12, (int) ((10000 - left) / (10000 / 12.0))));
+        L.place(c, over("undo_active") ? "undo_hover" : k == 0 ? "undo_active" : String.format("undo_timer_%02d", k), ox, oy);
+    }
+
+    static final java.util.Map<String, Integer> NOTICE_COL = java.util.Map.of(
+            "info", Anim.rgb(214, 220, 232), "warn", Anim.rgb(255, 214, 110), "ok", Anim.rgb(160, 236, 160), "err", Anim.rgb(255, 140, 120));
+
+    // Rises 2 px from behind the trade button in two 35 ms steps, holds about 2 s, sinks back the same way.
+    void drawNotice(HudCanvas c, long now) {
+        if (notice == null || noticeAt < 0) return;
+        long t = now - noticeAt, hold = 2000;
+        int dy;
+        if (t < 35) dy = 2; else if (t < 70) dy = 1; else if (t < 70 + hold) dy = 0;
+        else if (t < 105 + hold) dy = 1; else if (t < 140 + hold) dy = 2; else { notice = null; return; }
+        String kind = str(notice, "kind", "info");
+        if (!NOTICE_COL.containsKey(kind)) kind = "info";
+        JsonObject strip = L.obj("notice_" + kind), nt = L.obj("notice_text");
+        c.clip((int) (ox + Layout.i(strip, "x", 227)), (int) (oy + Layout.i(strip, "y", 176)), (int) (ox + Layout.i(strip, "x", 227) + 89), (int) (oy + 190));
+        L.place(c, "notice_" + kind, ox, oy, 0, dy, 1f);
+        int col = NOTICE_COL.get(kind);
+        Layout.textCentred(c, str(notice, "text", ""), ox + Layout.f(nt, "cx_text", 276), oy + Layout.i(nt, "y", 177) + 4.5f + dy, col, shadowOf(col));
+        c.endClip();
+    }
+
+    void repeatHeld(long now) {
+        if (heldKey == null || heldSince < 0) return;
+        long held = now - heldSince;
+        if (held < 400) return;
+        long every = held > 2000 ? 30 : held > 1000 ? 60 : 110; // speeds up while held
+        if (now - lastRepeat >= every) {
+            lastRepeat = now;
+            setAmount(amount() + (heldKey.equals("qty_plus") ? heldStep : -heldStep));
+        }
+    }
+
+    void trade() {
+        if (selected == null) return;
+        String qs = quoteState();
+        if ("poor".equals(qs)) { shakeAt = now; return; } // can't afford: red shake, no trade
+        if (!"ok".equals(qs) || !quoteMatches()) return;
+        JsonObject f = new JsonObject();
+        f.addProperty("entryId", selected);
+        f.addProperty("qty", amount());
+        host.act(sell() ? "sell" : "buy", f);
+    }
+
+    // Trade button tooltip: "Sell 4 Iron Ingot for 1", balance after, today's limit, sell caps; or why it can't trade.
+    java.util.List<String> tradeTooltip(java.util.List<Integer> colors) {
+        JsonObject q = quote(), it = item();
+        if (q == null || selected == null) return null;
+        java.util.List<String> l = new java.util.ArrayList<>();
+        boolean ok = "ok".equals(quoteState());
+        if (ok) {
+            l.add(str(q, "text", "")); colors.add(TT_NAME);
+            String ba = str(q, "balanceAfterText", null);
+            if (ba != null) { l.add(ba); colors.add(TT_TEXT); }
+        } else {
+            l.add(str(q, "err", str(q, "text", "Can't trade this now"))); colors.add(TT_RED);
+        }
+        if (it != null && it.has("todayText")) { l.add(str(it, "todayText", "")); colors.add(TT_TEXT); }
+        JsonObject caps = model.has("caps") && model.get("caps").isJsonObject() ? model.getAsJsonObject("caps") : null;
+        if (sell() && caps != null)
+            { l.add("Sold today: " + Anim.commas((long) num(caps, "day", 0)) + " / " + Anim.commas((long) num(caps, "dayCap", 0)) + " M"); colors.add(TT_TEXT);
+              l.add("This week: " + Anim.commas((long) num(caps, "week", 0)) + " / " + Anim.commas((long) num(caps, "weekCap", 0)) + " M"); colors.add(TT_TEXT); }
+        return l;
     }
 
     // ---- grid ----
@@ -513,6 +822,8 @@ public final class TradeView {
                 lines.add("Today: " + Anim.commas(used) + " / " + Anim.commas(cl.daily)); colors.add(TT_TEXT);
             }
             if (cl.note != null) { lines.add(cl.note); colors.add(TT_RED); }
+        } else if (selected != null && (over("trade_buy_normal"))) {
+            lines = tradeTooltip(colors);
         } else {
             String t = controlTooltip();
             if (t != null) { lines = java.util.List.of(t); colors.add(TT_NAME); }
@@ -531,7 +842,10 @@ public final class TradeView {
             if (over("side_tab_" + i + "_closed")) return str(side.get(i).getAsJsonObject(), "label", "");
         if (over("history_btn_normal")) return "Recent trade history";
         if (sell() && over("sellall_btn_normal")) return "Sell all";
-        if (over("undo_active")) return "Undo";
+        if (over("undo_active")) return undoEnd > now ? "Undo (" + Math.max(1, (undoEnd - now + 999) / 1000) + " s)" : "Undo";
+        if (selected != null && over("fav_btn_normal")) return item() != null && item().has("fav") && item().get("fav").getAsBoolean() ? "Remove from favourites" : "Add to favourites";
+        if (selected != null && over("qty_minus_normal")) return "Less (Shift 16, Ctrl 64)";
+        if (selected != null && over("qty_plus_normal")) return "More (Shift 16, Ctrl 64, right-click for max)";
         JsonObject sb = L.obj("sort_box");
         if (over(Layout.i(sb, "x0", 73), Layout.i(sb, "y0", 30), Layout.i(sb, "x1", 84) - Layout.i(sb, "x0", 73), Layout.i(sb, "y1", 40) - Layout.i(sb, "y0", 30)))
             return "Sort: " + switch (sort) { case "cheap" -> "cheapest first"; case "pricey" -> "priciest first"; default -> "A-Z"; };
@@ -572,9 +886,62 @@ public final class TradeView {
 
     boolean dragThumb;
 
+    public boolean shift, ctrl; // set by the screen before each input call
+
+    int step() {
+        return ctrl ? 64 : shift ? 16 : 1;
+    }
+
     public boolean mouseClicked(double mx, double my, int button) {
         mouseX = (int) mx;
         mouseY = (int) my;
+        boolean wasAmount = amountFocused;
+        amountFocused = false;
+        if (wasAmount) commitTyped();
+        if (selected != null) {
+            if (over("qty_minus_normal")) {
+                if (amount() <= 1) nudgeAt = now;
+                else { pressed = "qty_minus"; heldKey = "qty_minus"; heldStep = step(); heldSince = now; setAmount(amount() - step()); }
+                return true;
+            }
+            if (over("qty_plus_normal")) {
+                if (button == 1) setAmount(Math.max(1, maxAmount())); // right-click: the most you can afford or own
+                else { pressed = "qty_plus"; heldKey = "qty_plus"; heldStep = step(); heldSince = now; setAmount(amount() + step()); }
+                return true;
+            }
+            if (over("qty_field_normal")) {
+                amountFocused = true;
+                amountTyped = "";
+                searchFocused = false;
+                return true;
+            }
+            if (over("fav_btn_normal")) {
+                pressed = "fav_btn";
+                JsonObject f = new JsonObject();
+                f.addProperty("entryId", selected);
+                host.act("fav", f);
+                dirty = true;
+                return true;
+            }
+            if (over("trade_buy_normal")) {
+                pressed = "trade";
+                trade();
+                return true;
+            }
+        }
+        if (over("undo_active")) {
+            if (undoEnd > now && "ok".equals(buttonState("undo"))) {
+                pressed = "undo";
+                host.act("undo", new JsonObject());
+            }
+            return true;
+        }
+        if (over("switch_slide_00")) {
+            JsonObject f = new JsonObject();
+            f.addProperty("entryId", sell() ? "buy" : "sell");
+            host.act("mode", f);
+            return true;
+        }
         JsonArray tabs = topTabs();
         for (int i = 0; i < Math.min(6, tabs.size()); i++) {
             if (over("tab_" + i + "_closed")) {
@@ -608,10 +975,25 @@ public final class TradeView {
         int cell = cellAt();
         if (cell >= 0) {
             Cell cl = cells.get(cell);
+            if (button == 1) { // right-click: favourite shortcut
+                JsonObject f = new JsonObject();
+                f.addProperty("entryId", cl.id);
+                host.act("fav", f);
+                return true;
+            }
+            boolean changed = !cl.id.equals(selected);
             selected = cl.id;
-            JsonObject f = new JsonObject();
-            f.addProperty("entryId", cl.id);
-            host.act("select", f);
+            if (shift) { // a full stack, kept inside what the server allows once it answers
+                int stack = info == null ? 64 : info.maxStack(cl.id);
+                amounts.put(cl.id, Math.max(1, sell() && cl.own > 0 ? (int) Math.min(stack, cl.own) : stack));
+            }
+            if (changed || shift) {
+                JsonObject f = new JsonObject();
+                f.addProperty("entryId", cl.id);
+                host.act("select", f);
+                quoteWanted = true; // quote the remembered amount once selected
+                lastQuoteAt = now;
+            }
             return true;
         }
         return searchFocused;
@@ -619,6 +1001,8 @@ public final class TradeView {
 
     public boolean mouseReleased(double mx, double my, int button) {
         dragThumb = false;
+        heldKey = null;
+        heldSince = -1;
         if ("clear".equals(pressed) && over("clear_btn_normal")) {
             search = "";
             dirty = true;
@@ -665,12 +1049,28 @@ public final class TradeView {
     }
 
     // Typing into the search box (Ctrl+F focuses it; Esc is the screen's close).
+    void commitTyped() {
+        if (amountTyped != null && !amountTyped.isEmpty()) {
+            try { setAmount(Integer.parseInt(amountTyped)); } catch (NumberFormatException ignored) {}
+        }
+        amountTyped = null;
+    }
+
     public boolean charTyped(char ch) {
+        if (amountFocused) {
+            if (ch >= '0' && ch <= '9' && (amountTyped == null ? 0 : amountTyped.length()) < 6) amountTyped = (amountTyped == null ? "" : amountTyped) + ch;
+            return true;
+        }
         if (!searchFocused || ch < 32) return false;
         if (search.length() < 50) search += ch;
         scroll = 0;
         dirty = true;
         return true;
+    }
+
+    // For the preview tool: the amount picked for the selected item.
+    public void previewAmount(int n) {
+        if (selected != null) amounts.put(selected, n);
     }
 
     // For the preview tool: set search text, sort and scroll as if typed/clicked.
@@ -682,13 +1082,22 @@ public final class TradeView {
     }
 
     public boolean typing() {
-        return searchFocused;
+        return searchFocused || amountFocused;
     }
 
     public boolean keyPressed(int key, boolean ctrl) {
         if (searchFocused && key == 256 && !search.isEmpty()) { // Esc clears the search first
             search = "";
             dirty = true;
+            return true;
+        }
+        if (amountFocused) {
+            if (key == 259 && amountTyped != null && !amountTyped.isEmpty()) amountTyped = amountTyped.substring(0, amountTyped.length() - 1);
+            if (key == 257 || key == 335 || key == 256) { amountFocused = false; if (key != 256) commitTyped(); else amountTyped = null; }
+            return true;
+        }
+        if (!searchFocused && (key == 257 || key == 335)) { // Enter = trade
+            trade();
             return true;
         }
         if (ctrl && key == 70) { // F

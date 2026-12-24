@@ -62,6 +62,12 @@ public final class TradeScreen extends MarksScreen {
     @Override
     protected void onModel() {
         view.setModel(model());
+        view.setNotice(noticeAge() < 1000 ? notice() : null, lastSound());
+    }
+
+    private void mods() {
+        view.shift = hasShiftDown();
+        view.ctrl = hasControlDown();
     }
 
     @Override
@@ -73,21 +79,25 @@ public final class TradeScreen extends MarksScreen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        mods();
         return view.mouseClicked(mx, my, button) || super.mouseClicked(mx, my, button);
     }
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        mods();
         return view.mouseReleased(mx, my, button) || super.mouseReleased(mx, my, button);
     }
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        mods();
         return view.mouseDragged(mx, my) || super.mouseDragged(mx, my, button, dx, dy);
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        mods();
         return view.mouseScrolled(mx, my, sy) || super.mouseScrolled(mx, my, sx, sy);
     }
 
@@ -98,6 +108,7 @@ public final class TradeScreen extends MarksScreen {
 
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
+        mods();
         if (view.keyPressed(key, hasControlDown())) return true;
         // while typing in search, the inventory key types a letter instead of closing the screen
         if (view.typing() && key != 256) return true;

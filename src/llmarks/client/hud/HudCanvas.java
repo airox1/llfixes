@@ -19,6 +19,11 @@ public interface HudCanvas {
     // Returns false if there is no such item.
     boolean item(String id, int count, float x, float y);
 
+    // The same at a whole-number size (the Trade showcase draws items at 2x).
+    default boolean item(String id, int count, float x, float y, int size) {
+        return item(id, count, x, y);
+    }
+
     // A vanilla GUI sprite (textures/gui/sprites/<path>.png), for the toast panels of vanilla toasts.
     void vanillaSprite(String path, float x, float y, int w, int h);
 

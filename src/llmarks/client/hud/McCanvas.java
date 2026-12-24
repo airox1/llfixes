@@ -87,6 +87,17 @@ public final class McCanvas implements HudCanvas {
     }
 
     @Override
+    public boolean item(String id, int count, float x, float y, int size) {
+        if (size <= 1) return item(id, count, x, y);
+        g.pose().pushPose();
+        g.pose().translate(snap(x), snap(y), 0);
+        g.pose().scale(size, size, 1f);
+        boolean ok = item(id, count, 0, 0);
+        g.pose().popPose();
+        return ok;
+    }
+
+    @Override
     public void vanillaSprite(String path, float x, float y, int w, int h) {
         g.pose().pushPose();
         g.pose().translate(snap(x), snap(y), 0);

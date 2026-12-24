@@ -160,7 +160,9 @@ public final class HudPreview {
             glyphs(t, snap(x), snap(y), argb);
         }
 
-        public boolean item(String id, int count, float x, float y) {
+        public boolean item(String id, int count, float x, float y) { return item(id, count, x, y, 1); }
+
+        public boolean item(String id, int count, float x, float y, int k) {
             String n = id.substring(id.indexOf(':') + 1);
             Path p = mc.resolve("assets/minecraft/textures/item/" + n + ".png");
             if (!Files.exists(p)) p = mc.resolve("assets/minecraft/textures/item/" + n + "_00.png");
@@ -168,12 +170,12 @@ public final class HudPreview {
             if (!Files.exists(p)) p = mc.resolve("assets/minecraft/textures/block/" + n + "_front.png");
             if (!Files.exists(p)) {
                 // Not drawable here (3D block, entity or modded item): a plain stand-in square, preview only.
-                g.setColor(new Color(0x8A7A66)); g.fillRect(Math.round(snap(x) * s) + 2 * s, Math.round(snap(y) * s) + 2 * s, 12 * s, 12 * s);
+                g.setColor(new Color(0x8A7A66)); g.fillRect(Math.round(snap(x) * s) + 2 * s * k, Math.round(snap(y) * s) + 2 * s * k, 12 * s * k, 12 * s * k);
                 return true;
             }
             BufferedImage im = img(p);
-            if (p.toString().contains("/block/") && !p.toString().endsWith("_front.png") && opaque(im)) cube(n, im, snap(x), snap(y));
-            else blit(im, snap(x), snap(y), 0, 0, 16, 16, 1, 1, 0xFFFFFF);
+            if (p.toString().contains("/block/") && !p.toString().endsWith("_front.png") && opaque(im)) cube(n, im, snap(x), snap(y), k);
+            else blit(im, snap(x), snap(y), 0, 0, 16, 16, k, 1, 0xFFFFFF);
             if (count > 1) { String n2 = llmarks.client.hud.Anim.commas(count); text(n2, snap(x) + 17 - width(n2), snap(y) + 9, 0xFFFFFFFF); }
             return true;
         }
@@ -186,15 +188,15 @@ public final class HudPreview {
 
         // A full block as Minecraft's GUI draws it (isometric cube, top light, left 80%, right 60%). Preview only:
         // in the game MC's item renderer draws the real model.
-        void cube(String n, BufferedImage side, float x, float y) {
+        void cube(String n, BufferedImage side, float x, float y, int k) {
             Path tp = mc.resolve("assets/minecraft/textures/block/" + n + "_top.png");
             Path sp = mc.resolve("assets/minecraft/textures/block/" + n + "_side.png");
             BufferedImage top = Files.exists(tp) ? img(tp) : side;
             if (Files.exists(sp)) side = img(sp);
             double[] T = {8, 0.9}, Lf = {1.05, 4.75}, R = {14.95, 4.75}, C = {8, 8.6}, BL = {1.05, 11.55}, BR = {14.95, 11.55}, BC = {8, 15.4};
-            for (int py = 0; py < 16 * s; py++)
-                for (int px = 0; px < 16 * s; px++) {
-                    double gx = (px + 0.5) / s, gy = (py + 0.5) / s;
+            for (int py = 0; py < 16 * s * k; py++)
+                for (int px = 0; px < 16 * s * k; px++) {
+                    double gx = (px + 0.5) / (s * k), gy = (py + 0.5) / (s * k);
                     double[] uv;
                     int rgb = -1; float shade = 1f;
                     if ((uv = inv(gx, gy, T, R, Lf)) != null) { rgb = texel(top, uv[0], uv[1]); }
@@ -303,6 +305,7 @@ public final class HudPreview {
         else if (sc.equals("bounty")) bounty(out);
         else if (sc.equals("toasts")) toasts(out);
         else if (sc.equals("trade1")) trade1(out, Path.of(args[4]));
+        else if (sc.equals("trade3")) trade3(out, Path.of(args[4]), Path.of(args[5]), Path.of(args[6]));
         else if (sc.equals("trade2")) trade2(out, Path.of(args[4]), Path.of(args[5]), mc);
     }
 
@@ -444,6 +447,7 @@ public final class HudPreview {
         public void text(String t, float x, float y, int argb) { c.text(t, ox + x, oy + y, argb); }
         public void text(String t, float x, float y, int argb, int sh) { c.text(t, ox + x, oy + y, argb, sh); }
         public boolean item(String id, int count, float x, float y) { return c.item(id, count, ox + x, oy + y); }
+        public boolean item(String id, int count, float x, float y, int k) { return c.item(id, count, ox + x, oy + y, k); }
         public void vanillaSprite(String p, float x, float y, int w, int h) { c.vanillaSprite(p, ox + x, oy + y, w, h); }
         public void sprite(String n, float x, float y, int u, int v, int w, int h, int tw, int th, float ds, float a, int rgb) { c.sprite(n, ox + x, oy + y, u, v, w, h, tw, th, ds, a, rgb); }
         public int[] pixels(String n) { return c.pixels(n); }
@@ -572,6 +576,49 @@ public final class HudPreview {
             int mx = (Integer) shots[k][2], my = (Integer) shots[k][3];
             v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 0);
             ImageIO.write(img, "png", out.resolve("g" + k + ".png").toFile());
+        }
+    }
+
+    // Step 3: the item panel, amount, trade button, undo timer and notice strip, from the real select / sell samples.
+    static void trade3(Path out, Path catSample, Path selSample, Path sellSample) throws Exception {
+        com.google.gson.JsonObject cat = json(catSample);
+        com.google.gson.JsonObject sel = json(selSample), sold = json(sellSample);
+        // buy: a made-up gold ingot quote (16 for 64), and a long name
+        com.google.gson.JsonObject buy = sel.getAsJsonObject("model").deepCopy();
+        buy.addProperty("mode", "buy"); buy.addProperty("balance", 1250);
+        com.google.gson.JsonObject it = com.google.gson.JsonParser.parseString("{\"id\":\"minecraft:gold_ingot\",\"label\":\"Gold Ingot\",\"lines\":[{\"label\":\"Each\",\"value\":\"4\"},{\"label\":\"Stock\",\"value\":\"no limit\"}],\"max\":312,\"fav\":true,\"stack\":64,\"todayText\":\"Today: 0 / 256\",\"quote\":{\"ok\":true,\"n\":16,\"cost\":64,\"text\":\"Buy 16 Gold Ingot for 64\",\"balanceAfterText\":\"You'll have 1,186 M left\"}}").getAsJsonObject();
+        buy.add("item", it);
+        com.google.gson.JsonObject poor = buy.deepCopy();
+        poor.getAsJsonObject("item").addProperty("id", "minecraft:enchanted_golden_apple");
+        poor.getAsJsonObject("item").add("quote", com.google.gson.JsonParser.parseString("{\"ok\":false,\"state\":\"poor\",\"err\":\"Not enough Marks.\",\"need\":2400}"));
+        // shots: model, scale, mouse x/y on the 340x233 screen (-1 none), time of the shot after the model came, amount
+        Object[][] shots = {
+                {sel.getAsJsonObject("model"), 2, -1, -1, 900L, 1, null},
+                {sel.getAsJsonObject("model"), 2, 284, 200, 900L, 1, null},
+                {sold.getAsJsonObject("model"), 2, -1, -1, 700L, 4, sold},
+                {sold.getAsJsonObject("model"), 2, 284, 200, 3600L, 4, null},
+                {buy, 3, -1, -1, 900L, 16, null},
+                {poor, 2, 260, 79, 2600L, 1, null},
+        };
+        for (int k = 0; k < shots.length; k++) {
+            int scale = (Integer) shots[k][1];
+            int W = 360, H = 250;
+            llmarks.client.ui.TradeView v = new llmarks.client.ui.TradeView(layout("trade"), (a, f) -> {}, STAND_IN);
+            v.setCatalog("sell", cat);
+            v.setCatalog("buy", cat);
+            com.google.gson.JsonObject m = ((com.google.gson.JsonObject) shots[k][0]).deepCopy();
+            v.setModel(m);
+            v.previewAmount((Integer) shots[k][5]);
+            com.google.gson.JsonObject env = (com.google.gson.JsonObject) shots[k][6];
+            if (env != null) v.setNotice(env.getAsJsonObject("notice"), null);
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            int ox = (W - 340) / 2, oy = (H - 233) / 2;
+            int mx = (Integer) shots[k][2], my = (Integer) shots[k][3];
+            v.render(new Canvas(new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB), scale), W, H, -1000, -1000, 10000);
+            c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+            v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 10000 + (Long) shots[k][4]);
+            ImageIO.write(img, "png", out.resolve("p" + k + ".png").toFile());
         }
     }
 
