@@ -1,0 +1,248 @@
+import llmarks.client.hud.BalanceHud;
+import llmarks.client.hud.HudCanvas;
+import llmarks.client.hud.HudFrame;
+
+import javax.imageio.ImageIO;
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+// Off-screen preview of the Marks HUD: runs the mod's own HUD classes (the same code the game runs) and draws their
+// calls into PNG frames with MC's ascii font and the vanilla HUD sprites. Not a game window: no shaders, no blur.
+// Usage: java HudPreview <mcAssetsDir> <ourTexturesDir> <outDir> <scenario>
+public final class HudPreview {
+    static Path mc, ours;
+    static final Map<String, BufferedImage> CACHE = new HashMap<>();
+
+    static BufferedImage img(Path p) {
+        return CACHE.computeIfAbsent(p.toString(), k -> {
+            try {
+                return ImageIO.read(p.toFile());
+            } catch (Exception e) {
+                throw new RuntimeException(p.toString(), e);
+            }
+        });
+    }
+
+    // ---- MC ascii bitmap font ----
+    static final Map<Character, int[]> GLYPH = new HashMap<>(); // char -> {col,row,width}
+
+    static void loadFont() throws Exception {
+        String json = Files.readString(mc.resolve("assets/minecraft/font/include/default.json"));
+        int i = json.indexOf("font/ascii.png");
+        int a = json.indexOf("\"chars\"", i);
+        int b = json.indexOf(']', a);
+        Matcher m = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json.substring(json.indexOf('[', a) + 1, b));
+        BufferedImage im = img(mc.resolve("assets/minecraft/textures/font/ascii.png"));
+        int row = 0;
+        while (m.find()) {
+            String s = unescape(m.group(1));
+            for (int col = 0; col < s.length(); col++) {
+                char ch = s.charAt(col);
+                int w = 0;
+                for (int x = 7; x >= 0 && w == 0; x--)
+                    for (int y = 0; y < 8; y++)
+                        if ((im.getRGB(col * 8 + x, row * 8 + y) >>> 24) != 0) { w = x + 1; break; }
+                GLYPH.put(ch, new int[]{col, row, w});
+            }
+            row++;
+        }
+    }
+
+    static String unescape(String s) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\' && s.charAt(i + 1) == 'u') { b.append((char) Integer.parseInt(s.substring(i + 2, i + 6), 16)); i += 5; }
+            else if (c == '\\') { b.append(s.charAt(i + 1)); i++; }
+            else b.append(c);
+        }
+        return b.toString();
+    }
+
+    static int advance(char c) {
+        if (c == ' ') return 4;
+        int[] g = GLYPH.get(c);
+        return g == null ? 6 : g[2] + 1;
+    }
+
+    // ---- canvas ----
+    static final class Canvas implements HudCanvas {
+        final BufferedImage out;
+        final Graphics2D g;
+        final int s;
+
+        Canvas(BufferedImage out, int scale) {
+            this.out = out;
+            this.g = out.createGraphics();
+            this.s = scale;
+        }
+
+        float snap(float v) { return Math.round(v * s) / (float) s; }
+
+        public int guiScale() { return s; }
+
+        public int width(String t) {
+            int w = 0;
+            for (char c : t.toCharArray()) w += advance(c);
+            return w;
+        }
+
+        public void text(String t, float x, float y, int argb) {
+            if ((argb >>> 24) < 4) return;
+            int shadow = (argb & 0xFF000000) | ((argb & 0xFCFCFC) >> 2);
+            glyphs(t, snap(x) + 1, snap(y) + 1, shadow);
+            glyphs(t, snap(x), snap(y), argb);
+        }
+
+        void glyphs(String t, float x, float y, int argb) {
+            BufferedImage im = img(mc.resolve("assets/minecraft/textures/font/ascii.png"));
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (argb >>> 24) / 255f));
+            g.setColor(new Color(argb & 0xFFFFFF));
+            float cx = x;
+            for (char c : t.toCharArray()) {
+                int[] gl = GLYPH.get(c);
+                if (gl != null) {
+                    for (int py = 0; py < 8; py++)
+                        for (int px = 0; px < gl[2]; px++)
+                            if ((im.getRGB(gl[0] * 8 + px, gl[1] * 8 + py) >>> 24) != 0)
+                                g.fillRect(Math.round((cx + px) * s), Math.round((y + py) * s), s, s);
+                }
+                cx += advance(c);
+            }
+            g.setComposite(AlphaComposite.SrcOver);
+        }
+
+        public void sprite(String name, float x, float y, int u, int v, int w, int h, int texW, int texH, float ds, float alpha, int rgb) {
+            blit(img(ours.resolve(name + ".png")), snap(x), snap(y), u, v, w, h, ds, alpha, rgb);
+        }
+
+        void blit(BufferedImage im, float x, float y, int u, int v, int w, int h, float ds, float alpha, int rgb) {
+            if (alpha <= 0.004f) return;
+            float tr = ((rgb >> 16) & 255) / 255f, tg = ((rgb >> 8) & 255) / 255f, tb = (rgb & 255) / 255f;
+            for (int j = 0; j < h; j++)
+                for (int i = 0; i < w; i++) {
+                    int p = im.getRGB(u + i, v + j);
+                    int a = p >>> 24;
+                    if (a == 0) continue;
+                    int x0 = (int) Math.floor((x + i * ds) * s + 1e-4), x1 = (int) Math.floor((x + (i + 1) * ds) * s + 1e-4);
+                    int y0 = (int) Math.floor((y + j * ds) * s + 1e-4), y1 = (int) Math.floor((y + (j + 1) * ds) * s + 1e-4);
+                    if (x1 <= x0 || y1 <= y0) continue;
+                    Color c = new Color(Math.round(((p >> 16) & 255) * tr), Math.round(((p >> 8) & 255) * tg), Math.round((p & 255) * tb));
+                    g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a / 255f * Math.min(1f, alpha)));
+                    g.setColor(c);
+                    g.fillRect(x0, y0, x1 - x0, y1 - y0);
+                }
+            g.setComposite(AlphaComposite.SrcOver);
+        }
+
+        public void clip(int x0, int y0, int x1, int y1) { g.setClip(x0 * s, y0 * s, (x1 - x0) * s, (y1 - y0) * s); }
+
+        public void endClip() { g.setClip(null); }
+
+        void vanilla(String sprite, int x, int y) {
+            BufferedImage im = img(mc.resolve("assets/minecraft/textures/gui/sprites/hud/" + sprite + ".png"));
+            blit(im, x, y, 0, 0, im.getWidth(), im.getHeight(), 1, 1, 0xFFFFFF);
+        }
+
+        void item(String path, int x, int y) {
+            BufferedImage im = img(mc.resolve("assets/minecraft/textures/" + path + ".png"));
+            blit(im, x, y, 0, 0, 16, 16, 1, 1, 0xFFFFFF);
+        }
+    }
+
+    // A plain scene: background, hotbar, hearts, food (+ off-hand slot and attack indicator when asked).
+    static void scene(Canvas c, HudFrame f) {
+        c.g.setColor(new Color(0x7A5A3C));
+        c.g.fillRect(0, 0, c.out.getWidth(), c.out.getHeight());
+        c.g.setColor(new Color(0x6E5034));
+        for (int y = 0; y < c.out.getHeight(); y += 4 * c.s) c.g.fillRect(0, y, c.out.getWidth(), c.s);
+        c.vanilla("hotbar", f.hotbarX, f.hotbarY);
+        c.vanilla("hotbar_selection", f.hotbarX - 1, f.hotbarY - 1);
+        c.item("item/iron_sword", f.hotbarX + 3, f.hotbarY + 3);
+        c.item("item/bread", f.hotbarX + 23, f.hotbarY + 3);
+        if (f.offhandShows) {
+            if (f.offhandLeft) { c.vanilla("hotbar_offhand_left", f.hotbarX - 29, f.hotbarY - 1); c.item("block/torch", f.hotbarX - 26, f.hotbarY + 3); }
+            else { c.vanilla("hotbar_offhand_right", f.hotbarX + 182, f.hotbarY - 1); c.item("block/torch", f.hotbarX + 192, f.hotbarY + 3); }
+        }
+        if (f.attackIndicatorHotbar) {
+            int x = f.offhandLeft ? f.hotbarX + 182 + 6 : f.hotbarX - 22;
+            c.vanilla("hotbar_attack_indicator_background", x, f.screenH - 20);
+        }
+        int hy = f.screenH - 39;
+        for (int i = 0; i < 10; i++) {
+            c.vanilla("heart/container", f.hotbarX + i * 8, hy);
+            c.vanilla("heart/full", f.hotbarX + i * 8, hy);
+            c.vanilla("food_empty", f.hotbarX + 181 - 9 - i * 8, hy);
+            c.vanilla("food_full", f.hotbarX + 181 - 9 - i * 8, hy);
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        mc = Path.of(args[0]);
+        ours = Path.of(args[1]);
+        Path out = Path.of(args[2]);
+        Files.createDirectories(out);
+        loadFont();
+        String sc = args[3];
+        if (sc.equals("flash")) flash(out);
+        else if (sc.equals("scales")) scales(out);
+    }
+
+    // Gain +64, loss -250, then two close gains (+25, +10) that add up and grow the number from 9,990 to 10,025.
+    static void flash(Path out) throws Exception {
+        int scale = 3, W = 427, H = 240;
+        BalanceHud hud = new BalanceHud();
+        hud.set(12416, true, 0);
+        int frameMs = 40;
+        int n = 0;
+        for (long t = 0; t <= 16500; t += frameMs) {
+            if (t == 200) hud.set(12480, false, t);
+            if (t == 5600) hud.set(12230, false, t);
+            if (t == 10800) hud.set(9990, true, t);
+            if (t == 11000) hud.set(10015, false, t);
+            if (t == 11600) hud.set(10025, false, t);
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            HudFrame f = HudFrame.of(W, H);
+            scene(c, f);
+            hud.render(c, f, t);
+            int cx0 = (f.hotbarX - 72) * scale, cy0 = (H - 50) * scale;
+            BufferedImage crop = img.getSubimage(cx0, cy0, 132 * scale, 50 * scale);
+            ImageIO.write(crop, "png", out.resolve(String.format("f%04d.png", n++)).toFile());
+        }
+        System.out.println("frames " + n);
+    }
+
+    // Still: the balance at GUI scales 1-6, and the off-hand / left-handed placements, mid-flash.
+    static void scales(Path out) throws Exception {
+        int[][] cases = {{1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0}, {6, 0}, {3, 1}, {3, 2}, {3, 3}};
+        String[] names = {"scale 1", "scale 2", "scale 3", "scale 4", "scale 5", "scale 6", "off hand", "left-handed", "left + atk"};
+        for (int k = 0; k < cases.length; k++) {
+            int scale = cases[k][0], W = 480, H = 270;
+            BalanceHud hud = new BalanceHud();
+            hud.set(12416, true, 0);
+            hud.set(12480, false, 100);
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            HudFrame f = HudFrame.of(W, H);
+            if (cases[k][1] == 1) f.offhandShows = true;
+            if (cases[k][1] >= 2) { f.offhandLeft = false; f.offhandShows = true; }
+            if (cases[k][1] == 3) f.attackIndicatorHotbar = true;
+            scene(c, f);
+            hud.render(c, f, 1500);
+            int cx0 = (f.hotbarX - 72) * scale, cy0 = (H - 50) * scale;
+            BufferedImage crop = img.getSubimage(cx0, cy0, 132 * scale, 50 * scale);
+            ImageIO.write(crop, "png", out.resolve("s" + k + ".png").toFile());
+            Files.writeString(out.resolve("s" + k + ".txt"), names[k]);
+        }
+    }
+}

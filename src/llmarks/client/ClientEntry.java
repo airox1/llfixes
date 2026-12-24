@@ -1,6 +1,8 @@
 package llmarks.client;
 
+import llmarks.client.hud.MarksHud;
 import net.minecraft.client.Minecraft;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -8,7 +10,8 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class ClientEntry {
     private ClientEntry() {}
 
-    public static void init() {
+    public static void init(IEventBus modBus) {
+        MarksHud.init(modBus);
         ScreenRegistry.register(HelloScreen.ID, HelloScreen.MODEL_VERSION, HelloScreen::new);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingIn);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingOut);
@@ -16,11 +19,13 @@ public final class ClientEntry {
 
     private static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         MarksClient.reset();
+        MarksHud.reset();
         MarksClient.sendHello();
     }
 
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         MarksClient.reset();
+        MarksHud.reset();
     }
 
     // Called by the payload handler. Always runs the router on the client's main thread.

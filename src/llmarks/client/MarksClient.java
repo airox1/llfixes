@@ -84,10 +84,14 @@ public final class MarksClient {
                 case "hello_ack" -> {
                     helloAcked = true;
                     offline = env.has("offline") && env.get("offline").getAsBoolean();
-                    if (env.has("balance") && !env.get("balance").isJsonNull()) balance = env.get("balance").getAsLong();
+                    if (env.has("balance") && !env.get("balance").isJsonNull()) {
+                        balance = env.get("balance").getAsLong();
+                        llmarks.client.hud.MarksHud.onHello(balance);
+                    }
                 }
                 case "hud" -> {
-                    if (env.has("balance") && !env.get("balance").isJsonNull()) balance = env.get("balance").getAsLong();
+                    llmarks.client.hud.MarksHud.onHud(env);
+                    if (llmarks.client.hud.MarksHud.BALANCE.known()) balance = llmarks.client.hud.MarksHud.BALANCE.balance();
                 }
                 case "toast" -> say(env);
                 case "catalog" -> {
