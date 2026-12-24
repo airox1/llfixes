@@ -38,6 +38,32 @@ public final class Anim {
         return rgb(r, g, b);
     }
 
+    // Bayer 4x4 dither dissolve (mod-notes): on frame k (0-17, 50 ms) a pixel stays while matrix[y%4][x%4] >= k*16/14.
+    // x, y are sprite-local, so the pattern doesn't crawl while the piece rises.
+    static final int[][] BAYER = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    public static final int DISSOLVE_FRAMES = 18;
+    public static final int DISSOLVE_MS = DISSOLVE_FRAMES * 50;
+
+    public static boolean ditherKeep(int x, int y, int k) {
+        return BAYER[y & 3][x & 3] >= k * 16f / 14f;
+    }
+
+    // The piece rises 1 px every 5 frames and fades over the last 8 frames.
+    public static int dissolveRise(int k) {
+        return -(k / 5);
+    }
+
+    public static float dissolveAlpha(int k) {
+        return k < 10 ? 1f : clamp01(1f - (k - 9) / 8f);
+    }
+
+    // Number format for the balance, flash and pot. Full numbers; SEPARATORS adds thousands commas.
+    public static boolean SEPARATORS = true;
+
+    public static String num(long n) {
+        return SEPARATORS ? commas(n) : Long.toString(n);
+    }
+
     // 12,480 style: full number with thousands commas (the bounty pot sprites have a comma glyph too).
     public static String commas(long n) {
         String s = Long.toString(Math.abs(n));

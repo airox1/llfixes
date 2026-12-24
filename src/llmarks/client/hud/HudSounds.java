@@ -7,6 +7,9 @@ import java.util.function.Consumer;
 public final class HudSounds {
     public static final String BALANCE_GAIN = "balance_gain";
     public static final String BALANCE_LOSS = "balance_loss";
+    public static final String AFK_ON = "afk_on";
+    public static final String AFK_WAKE = "afk_wake";
+    public static final String STREAK_IGNITE = "streak_ignite";
 
     public static volatile Consumer<String> player = cue -> {};
 

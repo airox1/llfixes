@@ -10,6 +10,8 @@ public final class HudFrame {
     public boolean offhandShows;
     public boolean offhandLeft = true;
     public boolean attackIndicatorHotbar;
+    // False in creative (no hearts or hunger): the status markers would float a row above the hotbar, so they hide.
+    public boolean hasStatusRows = true;
 
     public static HudFrame of(int screenW, int screenH) {
         HudFrame f = new HudFrame();
@@ -18,6 +20,15 @@ public final class HudFrame {
         f.hotbarX = screenW / 2 - 91;
         f.hotbarY = screenH - 22;
         return f;
+    }
+
+    // Top of the highest left-side vanilla row (hearts, extra hearts, armor). Gui.leftHeight points one row above it.
+    public int leftStackTop() {
+        return screenH - leftHeight + 10;
+    }
+
+    public int rightStackTop() {
+        return screenH - rightHeight + 10;
     }
 
     // Right end of the balance row. Spec: 4 px left of the hotbar, 33 when the off-hand slot shows on that side.

@@ -1,6 +1,7 @@
 import llmarks.client.hud.BalanceHud;
 import llmarks.client.hud.HudCanvas;
 import llmarks.client.hud.HudFrame;
+import llmarks.client.hud.StatusLeftHud;
 
 import javax.imageio.ImageIO;
 import java.awt.AlphaComposite;
@@ -144,6 +145,24 @@ public final class HudPreview {
             g.setComposite(AlphaComposite.SrcOver);
         }
 
+        public int[] pixels(String name) {
+            BufferedImage im = img(ours.resolve(name + ".png"));
+            return im.getRGB(0, 0, im.getWidth(), im.getHeight(), null, 0, im.getWidth());
+        }
+
+        float ox, oy;
+
+        public void beginPixels(float x, float y) { ox = snap(x); oy = snap(y); }
+
+        public void pixel(int px, int py, int argb) {
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (argb >>> 24) / 255f));
+            g.setColor(new Color(argb & 0xFFFFFF));
+            g.fillRect(Math.round((ox + px) * s), Math.round((oy + py) * s), s, s);
+            g.setComposite(AlphaComposite.SrcOver);
+        }
+
+        public void endPixels() {}
+
         public void clip(int x0, int y0, int x1, int y1) { g.setClip(x0 * s, y0 * s, (x1 - x0) * s, (y1 - y0) * s); }
 
         public void endClip() { g.setClip(null); }
@@ -195,6 +214,7 @@ public final class HudPreview {
         String sc = args[3];
         if (sc.equals("flash")) flash(out);
         else if (sc.equals("scales")) scales(out);
+        else if (sc.equals("status")) status(out);
     }
 
     // Gain +64, loss -250, then two close gains (+25, +10) that add up and grow the number from 9,990 to 10,025.
@@ -217,6 +237,32 @@ public final class HudPreview {
             hud.render(c, f, t);
             int cx0 = (f.hotbarX - 72) * scale, cy0 = (H - 50) * scale;
             BufferedImage crop = img.getSubimage(cx0, cy0, 132 * scale, 50 * scale);
+            ImageIO.write(crop, "png", out.resolve(String.format("f%04d.png", n++)).toFile());
+        }
+        System.out.println("frames " + n);
+    }
+
+    // AFK on, idle, wake; then the login streak (day 11, no roll); then the streak paying 11 -> 12 with armor on (row above
+    // the hearts), and a missed-days drop 12 -> 10.
+    static void status(Path out) throws Exception {
+        int scale = 3, W = 427, H = 240;
+        StatusLeftHud st = new StatusLeftHud();
+        int n = 0;
+        for (long t = 0; t <= 23000; t += 40) {
+            if (t == 200) st.setAfk(true, t);
+            if (t == 4600) st.setAfk(false, t);
+            if (t == 5800) st.setStreak(11, 11, false, t);
+            if (t == 12200) st.setStreak(12, 11, true, t);
+            if (t == 18600) st.setStreak(10, 12, true, t);
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            HudFrame f = HudFrame.of(W, H);
+            boolean armor = t >= 12000;
+            f.leftHeight = armor ? 59 : 49;
+            scene(c, f);
+            if (armor) for (int i = 0; i < 10; i++) c.vanilla("armor_full", f.hotbarX + i * 8, H - 49);
+            st.render(c, f, t);
+            BufferedImage crop = img.getSubimage((f.hotbarX - 8) * scale, (H - 74) * scale, 110 * scale, 52 * scale);
             ImageIO.write(crop, "png", out.resolve(String.format("f%04d.png", n++)).toFile());
         }
         System.out.println("frames " + n);

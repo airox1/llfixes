@@ -184,7 +184,7 @@ public final class BalanceHud {
     private float drawNumber(HudCanvas c, float numRight, int rowTop, float a, long now) {
         if (roll == null || now >= roll.end()) {
             roll = null;
-            String s = Anim.commas(target);
+            String s = Anim.num(target);
             float x = numRight - c.width(s);
             c.text(s, x, rowTop, Anim.argb(a, WHITE));
             return x;
@@ -242,7 +242,7 @@ public final class BalanceHud {
         long t = now - flashStart;
         if (t < 0 || t >= FLASH_TOTAL) return;
         boolean gain = flashDelta > 0;
-        String s = (gain ? "+" : "-") + Anim.commas(Math.abs(flashDelta));
+        String s = (gain ? "+" : "-") + Anim.num(Math.abs(flashDelta));
         int w = c.width(s);
         float y;
         int frame = (int) (t / POP_FRAME);
@@ -278,10 +278,13 @@ public final class BalanceHud {
         private long spin;
 
         Roll(long fromValue, long toValue, boolean up, long start) {
+            this(Anim.num(fromValue), Anim.num(toValue), fromValue, up, start, ROLL_BASE, ROLL_STAGGER);
+        }
+
+        Roll(String from, String to, long fromValue, boolean up, long start, int base, int stagger) {
             this.start = start;
             this.up = up;
             this.fromValue = fromValue;
-            String from = Anim.commas(fromValue), to = Anim.commas(toValue);
             int n = Math.max(from.length(), to.length());
             String a = " ".repeat(n - from.length()) + from;
             String b = " ".repeat(n - to.length()) + to;
@@ -295,7 +298,7 @@ public final class BalanceHud {
                 } else {
                     col.reel = reel(o, nw, up);
                     col.finalSym = nw;
-                    col.dur = ROLL_BASE + ROLL_STAGGER * changed++;
+                    col.dur = base + stagger * changed++;
                     spin = Math.max(spin, col.dur);
                     end = Math.max(end, col.dur + BOUNCE_MS + TINT_HOLD + TINT_FADE);
                 }

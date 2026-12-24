@@ -16,6 +16,17 @@ public interface HudCanvas {
     // with alpha and an RGB tint multiplied in (0xFFFFFF = none).
     void sprite(String name, float x, float y, int u, int v, int w, int h, int texW, int texH, float drawScale, float alpha, int rgb);
 
+    // The ARGB pixels of one of our textures (row by row, texture width wide), or null if it can't be read.
+    int[] pixels(String name);
+
+    // Single GUI pixels for per-pixel effects (dither dissolve, white pop, pieces): beginPixels sets the origin
+    // (snapped), pixel draws one GUI pixel at a whole-pixel offset from it.
+    void beginPixels(float x, float y);
+
+    void pixel(int px, int py, int argb);
+
+    void endPixels();
+
     // Clip to a rectangle in GUI pixels until endClip.
     void clip(int x0, int y0, int x1, int y1);
 

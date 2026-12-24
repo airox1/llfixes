@@ -1,10 +1,13 @@
 package llmarks.client.hud;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
+import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -12,6 +15,13 @@ import java.util.Map;
 // land between screen pixels while they move.
 final class McCanvas implements HudCanvas {
     private static final Map<String, ResourceLocation> TEX = new HashMap<>();
+    // Texture pixels for the per-pixel effects, read once on first use (a few hundred bytes each).
+    private static final Map<String, int[]> PIXELS = new HashMap<>();
+    private static final int[] MISSING = new int[0];
+
+    static void clearPixels() {
+        PIXELS.clear();
+    }
 
     GuiGraphics g;
     Font font;
@@ -56,6 +66,42 @@ final class McCanvas implements HudCanvas {
         g.pose().popPose();
         g.setColor(1f, 1f, 1f, 1f);
         RenderSystem.disableBlend();
+    }
+
+    @Override
+    public int[] pixels(String name) {
+        int[] p = PIXELS.computeIfAbsent(name, n -> {
+            try (InputStream in = Minecraft.getInstance().getResourceManager().open(tex(n));
+                 NativeImage img = NativeImage.read(in)) {
+                int w = img.getWidth(), h = img.getHeight();
+                int[] out = new int[w * h];
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++) {
+                        int abgr = img.getPixelRGBA(x, y); // NativeImage keeps ABGR
+                        out[y * w + x] = (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >> 16) & 0xFF);
+                    }
+                return out;
+            } catch (Exception e) {
+                return MISSING;
+            }
+        });
+        return p == MISSING ? null : p;
+    }
+
+    @Override
+    public void beginPixels(float x, float y) {
+        g.pose().pushPose();
+        g.pose().translate(snap(x), snap(y), 0);
+    }
+
+    @Override
+    public void pixel(int px, int py, int argb) {
+        g.fill(px, py, px + 1, py + 1, argb);
+    }
+
+    @Override
+    public void endPixels() {
+        g.pose().popPose();
     }
 
     @Override
