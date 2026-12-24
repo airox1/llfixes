@@ -446,9 +446,11 @@ public final class TradeView {
                 }
                 c.text(lt, ox + Layout.i(at, "x", 228), ly, 0xFF000000 | lab, 0xFF000000 | labSh);
                 if (i == 0) {
-                    int right = text.has("each_value_right") ? text.get("each_value_right").getAsInt() : 306;
+                    // His fix (Dec 24): the coin sat against the panel edge; its right edge now lines up with the
+                    // "You have" number below, and the price sits 2 px left of it.
+                    int stockRight = text.has("stock_value_right") ? text.get("stock_value_right").getAsInt() : 314;
+                    int mc = stockRight + 1 - 11, right = mc - 2;
                     c.text(v, ox + right - c.width(v), ly, 0xFFFFFFFF);
-                    int mc = text.has("mini_coin_x") ? text.get("mini_coin_x").getAsInt() : 308;
                     L.draw(c, "marks_coin_small", ox + mc, ly - 1.5f, 1f);
                 } else {
                     int right = text.has("stock_value_right") ? text.get("stock_value_right").getAsInt() : 314;

@@ -163,21 +163,123 @@ public final class HudPreview {
         public boolean item(String id, int count, float x, float y) { return item(id, count, x, y, 1); }
 
         public boolean item(String id, int count, float x, float y, int k) {
-            String n = id.substring(id.indexOf(':') + 1);
-            Path p = mc.resolve("assets/minecraft/textures/item/" + n + ".png");
-            if (!Files.exists(p)) p = mc.resolve("assets/minecraft/textures/item/" + n + "_00.png");
-            if (!Files.exists(p)) p = mc.resolve("assets/minecraft/textures/block/" + n + ".png");
-            if (!Files.exists(p)) p = mc.resolve("assets/minecraft/textures/block/" + n + "_front.png");
-            if (!Files.exists(p)) {
-                // Not drawable here (3D block, entity or modded item): a plain stand-in square, preview only.
+            // Draw it as the inventory / JEI does: the item model (3D for blocks), not a raw texture. Preview only.
+            if (!model(id, snap(x), snap(y), k)) {
+                // No model here (entity-drawn like chests, or a modded item): a plain stand-in square.
                 g.setColor(new Color(0x8A7A66)); g.fillRect(Math.round(snap(x) * s) + 2 * s * k, Math.round(snap(y) * s) + 2 * s * k, 12 * s * k, 12 * s * k);
-                return true;
             }
-            BufferedImage im = img(p);
-            if (p.toString().contains("/block/") && !p.toString().endsWith("_front.png") && opaque(im)) cube(n, im, snap(x), snap(y), k);
-            else blit(im, snap(x), snap(y), 0, 0, 16, 16, k, 1, 0xFFFFFF);
             if (count > 1) { String n2 = llmarks.client.hud.Anim.commas(count); text(n2, snap(x) + 17 - width(n2), snap(y) + 9, 0xFFFFFFFF); }
             return true;
+        }
+
+        // ---- a small item-model reader: parents, textures, item/generated layers, and box elements drawn in the GUI view ----
+
+        com.google.gson.JsonObject modelJson(String ref) {
+            String ns = ref.contains(":") ? ref.substring(0, ref.indexOf(':')) : "minecraft", p = ref.substring(ref.indexOf(':') + 1);
+            Path f = mc.resolve("assets/" + ns + "/models/" + p + ".json");
+            if (!Files.exists(f)) return null;
+            try { return com.google.gson.JsonParser.parseString(Files.readString(f)).getAsJsonObject(); } catch (Exception e) { return null; }
+        }
+
+        boolean model(String id, float x, float y, int k) {
+            String ns = id.substring(0, id.indexOf(':')), n = id.substring(id.indexOf(':') + 1);
+            java.util.Map<String, String> tex = new java.util.HashMap<>();
+            com.google.gson.JsonArray elements = null;
+            boolean generated = false;
+            String ref = ns + ":item/" + n;
+            for (int depth = 0; depth < 12 && ref != null; depth++) {
+                String r = ref.contains(":") ? ref : "minecraft:" + ref;
+                if (r.equals("minecraft:item/generated") || r.equals("minecraft:item/handheld") || r.equals("minecraft:item/handheld_rod")) { generated = true; break; }
+                if (r.equals("minecraft:builtin/entity")) return false;
+                com.google.gson.JsonObject m = modelJson(r);
+                if (m == null) return false;
+                if (m.has("textures")) for (var e : m.getAsJsonObject("textures").entrySet()) tex.putIfAbsent(e.getKey(), e.getValue().getAsString());
+                if (elements == null && m.has("elements")) elements = m.getAsJsonArray("elements");
+                ref = m.has("parent") ? m.get("parent").getAsString() : null;
+            }
+            if (generated || elements == null) {
+                boolean any = false;
+                for (int l = 0; l < 4; l++) {
+                    String t = resolve(tex, "layer" + l);
+                    if (t == null) continue;
+                    BufferedImage im = texImg(t);
+                    if (im == null) continue;
+                    int tw = im.getWidth();
+                    blit(im, x, y, 0, 0, tw, Math.min(tw, im.getHeight()), k * 16f / tw, 1, 0xFFFFFF);
+                    any = true;
+                }
+                return any;
+            }
+            // elements, back to front
+            java.util.List<com.google.gson.JsonObject> els = new java.util.ArrayList<>();
+            for (var e : elements) els.add(e.getAsJsonObject());
+            els.sort(java.util.Comparator.comparingDouble(e -> { double[] f = v3(e, "from"), t = v3(e, "to"); return -((f[0] + t[0]) + (f[2] + t[2])) * 0.5 + (f[1] + t[1]) * 0.25; }));
+            BufferedImage out = new BufferedImage(16 * s * k, 16 * s * k, BufferedImage.TYPE_INT_ARGB);
+            for (com.google.gson.JsonObject e : els) {
+                double[] f = v3(e, "from"), t = v3(e, "to");
+                com.google.gson.JsonObject faces = e.has("faces") ? e.getAsJsonObject("faces") : new com.google.gson.JsonObject();
+                face(out, k, tex, faces, "up", P(f[0], t[1], f[2]), P(t[0], t[1], f[2]), P(f[0], t[1], t[2]), new double[]{f[0], f[2], t[0], t[2]}, 1f);
+                face(out, k, tex, faces, "north", P(t[0], t[1], f[2]), P(f[0], t[1], f[2]), P(t[0], f[1], f[2]), new double[]{16 - t[0], 16 - t[1], 16 - f[0], 16 - f[1]}, 0.8f);
+                face(out, k, tex, faces, "west", P(f[0], t[1], f[2]), P(f[0], t[1], t[2]), P(f[0], f[1], f[2]), new double[]{f[2], 16 - t[1], t[2], 16 - f[1]}, 0.6f);
+            }
+            g.drawImage(out, Math.round(x * s), Math.round(y * s), null);
+            return true;
+        }
+
+        static double[] v3(com.google.gson.JsonObject e, String k) {
+            var a = e.getAsJsonArray(k);
+            return new double[]{a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()};
+        }
+
+        // GUI view of a block (rotation 30 / 225): north face on the left, west on the right, top above (the front
+        // corner is x 0, z 0). That's why the crafting table shows its tools on both sides and a furnace faces left.
+        static double[] P(double x, double y, double z) {
+            double[] C = {8, 8.6}, L = {1.05, 4.75}, R = {14.95, 4.75}, BC = {8, 15.4};
+            double a = x / 16, b = z / 16, c = (16 - y) / 16;
+            return new double[]{C[0] + a * (L[0] - C[0]) + b * (R[0] - C[0]) + c * (BC[0] - C[0]), C[1] + a * (L[1] - C[1]) + b * (R[1] - C[1]) + c * (BC[1] - C[1])};
+        }
+
+        String resolve(java.util.Map<String, String> tex, String key) {
+            String v = tex.get(key);
+            for (int i = 0; i < 8 && v != null && v.startsWith("#"); i++) v = tex.get(v.substring(1));
+            return v;
+        }
+
+        BufferedImage texImg(String ref) {
+            String ns = ref.contains(":") ? ref.substring(0, ref.indexOf(':')) : "minecraft", p = ref.substring(ref.indexOf(':') + 1);
+            Path f = mc.resolve("assets/" + ns + "/textures/" + p + ".png");
+            return Files.exists(f) ? img(f) : null;
+        }
+
+        void face(BufferedImage out, int k, java.util.Map<String, String> tex, com.google.gson.JsonObject faces, String name, double[] o, double[] a, double[] b, double[] uvDef, float shade) {
+            if (!faces.has(name)) return;
+            com.google.gson.JsonObject fc = faces.getAsJsonObject(name);
+            String t = fc.has("texture") ? fc.get("texture").getAsString() : null;
+            if (t == null) return;
+            t = t.startsWith("#") ? resolve(tex, t.substring(1)) : t;
+            BufferedImage im = t == null ? null : texImg(t);
+            if (im == null) return;
+            double[] uv = uvDef;
+            if (fc.has("uv")) { var u = fc.getAsJsonArray("uv"); uv = new double[]{u.get(0).getAsDouble(), u.get(1).getAsDouble(), u.get(2).getAsDouble(), u.get(3).getAsDouble()}; }
+            int tint = -1;
+            if (fc.has("tintindex")) tint = t.contains("leaves") || t.contains("vine") ? 0x77AB2F : 0x91BD59;
+            int fs = im.getWidth(); // animated strips: first frame
+            double ax = a[0] - o[0], ay = a[1] - o[1], bx = b[0] - o[0], by = b[1] - o[1], det = ax * by - ay * bx;
+            if (Math.abs(det) < 1e-9) return;
+            int S = s * k;
+            for (int py = 0; py < out.getHeight(); py++)
+                for (int px = 0; px < out.getWidth(); px++) {
+                    double gx = (px + 0.5) / S, gy = (py + 0.5) / S, dx = gx - o[0], dy = gy - o[1];
+                    double u = (dx * by - dy * bx) / det, v = (ax * dy - ay * dx) / det;
+                    if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
+                    double tu = uv[0] + (uv[2] - uv[0]) * u, tv = uv[1] + (uv[3] - uv[1]) * v;
+                    int ix = Math.max(0, Math.min(fs - 1, (int) (tu / 16 * fs))), iy = Math.max(0, Math.min(fs - 1, (int) (tv / 16 * fs)));
+                    int p = im.getRGB(ix, iy);
+                    if ((p >>> 24) < 128) continue;
+                    int r = (p >> 16) & 255, gg = (p >> 8) & 255, bb = p & 255;
+                    if (tint != -1) { r = r * ((tint >> 16) & 255) / 255; gg = gg * ((tint >> 8) & 255) / 255; bb = bb * (tint & 255) / 255; }
+                    out.setRGB(px, py, 0xFF000000 | (Math.round(r * shade) << 16) | (Math.round(gg * shade) << 8) | Math.round(bb * shade));
+                }
         }
 
         static boolean opaque(BufferedImage im) {
@@ -306,6 +408,7 @@ public final class HudPreview {
         else if (sc.equals("toasts")) toasts(out);
         else if (sc.equals("trade1")) trade1(out, Path.of(args[4]));
         else if (sc.equals("trade3")) trade3(out, Path.of(args[4]), Path.of(args[5]), Path.of(args[6]));
+        else if (sc.equals("items")) items(out, args[4].split(","));
         else if (sc.equals("trade2")) trade2(out, Path.of(args[4]), Path.of(args[5]), mc);
     }
 
@@ -495,6 +598,20 @@ public final class HudPreview {
             v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 0);
             ImageIO.write(img, "png", out.resolve("t" + k + ".png").toFile());
         }
+    }
+
+    // A row of item icons on slots at GUI 3, to check icons look as in the inventory / JEI.
+    static void items(Path out, String[] ids) throws Exception {
+        int scale = 4, W = ids.length * 18 + 4, H = 22;
+        BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+        Canvas c = new Canvas(img, scale);
+        c.g.setColor(new Color(0x8B8B8B)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+        for (int i = 0; i < ids.length; i++) {
+            c.g.setColor(new Color(0x373737)); c.g.fillRect((2 + i * 18) * scale, 2 * scale, 18 * scale, 18 * scale);
+            c.g.setColor(new Color(0x8B8B8B)); c.g.fillRect((3 + i * 18) * scale, 3 * scale, 16 * scale, 16 * scale);
+            c.item(ids[i].contains(":") ? ids[i] : "minecraft:" + ids[i], 1, 3 + i * 18, 3);
+        }
+        ImageIO.write(img, "png", out.resolve("items.png").toFile());
     }
 
     // Preview stand-in for the game's item names (title-cased ids) and mods (the namespace).
