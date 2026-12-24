@@ -93,6 +93,19 @@ public final class McCanvas implements HudCanvas {
     }
 
     @Override
+    public void face(String uuid, String name, float x, float y, float shade) {
+        net.minecraft.client.resources.PlayerSkin skin;
+        java.util.UUID id;
+        try { id = java.util.UUID.fromString(uuid); } catch (Exception e) { id = new java.util.UUID(0, 0); }
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.multiplayer.PlayerInfo pi = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(id);
+        skin = pi != null ? pi.getSkin() : net.minecraft.client.resources.DefaultPlayerSkin.get(id);
+        if (shade != 1f) RenderSystem.setShaderColor(shade, shade, shade, 1f);
+        net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, skin, Math.round(snap(x)), Math.round(snap(y)), 8);
+        if (shade != 1f) RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+    }
+
+    @Override
     public boolean itemScaled(String id, float x, float y, float scale) {
         g.pose().pushPose();
         g.pose().translate(snap(x), snap(y), 0);

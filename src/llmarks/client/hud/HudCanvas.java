@@ -29,6 +29,13 @@ public interface HudCanvas {
         return item(id, 1, x, y);
     }
 
+    // A player's face, 8x8 with the hat layer, from their skin (the default skin if it isn't known). shade 1 = normal.
+    default void face(String uuid, String name, float x, float y, float shade) {
+        beginPixels(x, y);
+        for (int j = 0; j < 8; j++) for (int i = 0; i < 8; i++) pixel(i, j, 0xFF000000 | (int) (0x8A * shade) << 16 | (int) (0x6A * shade) << 8 | (int) (0x50 * shade));
+        endPixels();
+    }
+
     // A vanilla GUI sprite (textures/gui/sprites/<path>.png), for the toast panels of vanilla toasts.
     void vanillaSprite(String path, float x, float y, int w, int h);
 

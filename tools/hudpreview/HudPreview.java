@@ -162,6 +162,14 @@ public final class HudPreview {
 
         public boolean item(String id, int count, float x, float y) { return item(id, count, x, y, 1); }
 
+        public void face(String uuid, String name, float x, float y, float shade) { // a default skin, picked from the name
+            String[] sk = {"steve", "alex", "ari", "efe", "kai", "makena", "noor", "sunny", "zuri"};
+            BufferedImage im = img(mc.resolve("assets/minecraft/textures/entity/player/wide/" + sk[Math.floorMod(name.hashCode(), sk.length)] + ".png"));
+            int rgb = shade == 1f ? 0xFFFFFF : (Math.round(255 * shade) * 0x10101);
+            blit(im, snap(x), snap(y), 8, 8, 8, 8, 1, 1, rgb);
+            blit(im, snap(x), snap(y), 40, 8, 8, 8, 1, 1, rgb);
+        }
+
         public boolean itemScaled(String id, float x, float y, float sc) {
             if (!model(id, snap(x), snap(y), sc)) { g.setColor(new Color(0x8A7A66)); g.fillRect(Math.round(snap(x) * s), Math.round(snap(y) * s), Math.round(16 * s * sc), Math.round(16 * s * sc)); }
             return true;
@@ -416,6 +424,7 @@ public final class HudPreview {
         else if (sc.equals("trade4")) trade4(out, Path.of(args[4]), Path.of(args[5]));
         else if (sc.equals("trade5")) trade5(out, Path.of(args[4]), Path.of(args[5]));
         else if (sc.equals("bank1")) bank1(out);
+        else if (sc.equals("bank2")) bank2(out);
         else if (sc.equals("items")) items(out, args[4].split(","));
         else if (sc.equals("trade2")) trade2(out, Path.of(args[4]), Path.of(args[5]), mc);
     }
@@ -560,6 +569,7 @@ public final class HudPreview {
         public boolean item(String id, int count, float x, float y) { return c.item(id, count, ox + x, oy + y); }
         public boolean item(String id, int count, float x, float y, int k) { return c.item(id, count, ox + x, oy + y, k); }
         public boolean itemScaled(String id, float x, float y, float k) { return c.itemScaled(id, ox + x, oy + y, k); }
+        public void face(String u, String n, float x, float y, float sh) { c.face(u, n, ox + x, oy + y, sh); }
         public void vanillaSprite(String p, float x, float y, int w, int h) { c.vanillaSprite(p, ox + x, oy + y, w, h); }
         public void sprite(String n, float x, float y, int u, int v, int w, int h, int tw, int th, float ds, float a, int rgb) { c.sprite(n, ox + x, oy + y, u, v, w, h, tw, th, ds, a, rgb); }
         public int[] pixels(String n) { return c.pixels(n); }
@@ -681,7 +691,7 @@ public final class HudPreview {
         }
     }
 
-    static com.google.gson.JsonObject J(String s) { return com.google.gson.JsonParser.parseString(s.replace('\'', '"')).getAsJsonObject(); }
+    static com.google.gson.JsonObject J(String s) { return com.google.gson.JsonParser.parseString(s.replace('\'', '"').replace('~', '\'')).getAsJsonObject(); }
 
     // Step 5: Weekly stock (plaque, sold out), big-buy confirm, Builder tab (badge, Build only strip, notice, confirm), Builder locked.
     static void trade5(Path out, Path catSample, Path sellSample) throws Exception {
@@ -776,6 +786,44 @@ public final class HudPreview {
         bankShot(out, "strip", m, J("{'kind':'ok','text':'Deposited 500 M.'}"), 2, 70, 154, new long[]{800}, null);
         com.google.gson.JsonObject big = m.deepCopy(); big.addProperty("balance", 12480000);
         bankShot(out, "bigbalance", big, J("{'kind':'err','text':'Not enough Marks.'}"), 2, 170, 118, new long[]{800}, null);
+    }
+
+    // Bank parts 2-5: Notes, Pay, History, Top, the B1 confirms and a frozen account.
+    static void bank2(Path out) throws Exception {
+        com.google.gson.JsonObject m = J(BANK_MODEL);
+        m.add("notes", J("{'withdraw':{'min':10,'max':12480,'amount':500,'quote':{'ok':true,'amount':500},'buttons':[{'id':'wd_minus','state':'ok'},{'id':'wd_plus','state':'ok'},{'id':'wd_q10','state':'ok'},{'id':'wd_q100','state':'ok'},{'id':'wd_q1k','state':'ok'},{'id':'wd_max','state':'ok'},{'id':'withdraw','state':'ok','tooltip':'You~ll have 11,980 M left'}]},"
+                + "'deposit':{'count':3,'total':1650,'button':{'id':'deposit_all','state':'ok','tooltip':'Adds 1,650 M to your balance'}},"
+                + "'list':[{'serial':'A1','amount':500,'button':{'state':'ok','tooltip':'Adds 500 M to your balance'}},{'serial':'A2','amount':1000,'button':{'state':'ok','tooltip':'Adds 1,000 M to your balance'}},{'serial':'A3','amount':150,'button':{'state':'ok','tooltip':'Adds 150 M to your balance'}}],"
+                + "'summary':{'count':3,'countText':'3 notes','total':1650}}"));
+        m.add("pay", J("{'search':'','players':[{'uuid':'u1','name':'Wren','online':true},{'uuid':'u2','name':'Kestrel_09','online':true},{'uuid':'u3','name':'MossyBoots','online':false},{'uuid':'u4','name':'Tallow','online':false}],"
+                + "'selected':'u2','selectedName':'Kestrel_09','max':12480,'amount':250,'quote':{'ok':true,'amount':250},'buttons':[{'id':'pay_minus','state':'ok'},{'id':'pay_plus','state':'ok'},{'id':'pay_all','state':'ok'},{'id':'pay','state':'ok','tooltip':'You~ll have 12,230 M left'}]}"));
+        m.add("history", J("{'page':0,'pages':3,'pageText':'Page 1/3','rows':[{'kind':'in','desc':'Sold 64 Iron Ingot','amountText':'+128','ago':'2m ago'},{'kind':'out','desc':'Withdrew a note','amountText':'-500','ago':'15m ago'},"
+                + "{'kind':'in','desc':'Quest: Into the Deep','amountText':'+250','ago':'1h ago'},{'kind':'in','desc':'From Wren','amountText':'+40','ago':'3h ago'},{'kind':'out','desc':'Bounty fee','amountText':'-100','ago':'1d ago'}],"
+                + "'buttons':[{'id':'hist_prev','state':'disabled'},{'id':'hist_next','state':'ok'}]}"));
+        m.add("top", J("{'count':5,'rows':[{'rank':1,'uuid':'u5','name':'GoldHoarder','balance':48200},{'rank':2,'uuid':'u1','name':'Wren','balance':21450},{'rank':3,'uuid':'u2','name':'Kestrel_09','balance':15020}],"
+                + "'you':{'uuid':'me','name':'itsairo','balance':12480,'shown':true,'rankText':'4'},'toggle':{'id':'top_toggle','state':'ok','tooltip':'Hide me from the board'}}"));
+        m.add("empty", J("{'notes':'No notes','history':'No activity yet','pay':'No players found','top':'Nobody on the board yet'}"));
+        bankShot(out, "notes", m, null, 2, -1, -1, new long[]{1000}, new String[]{"notes"});
+        bankShot(out, "notes_hover", m, null, 2, 140, 191, new long[]{1000}, new String[]{"notes"});
+        bankShot(out, "pay", m, null, 2, 120, 205, new long[]{1000}, new String[]{"pay"});
+        bankShot(out, "history", m, null, 2, -1, -1, new long[]{1000}, new String[]{"history"});
+        bankShot(out, "top", m, null, 2, 275, 227, new long[]{1000}, new String[]{"top"});
+        com.google.gson.JsonObject hid = m.deepCopy(); hid.getAsJsonObject("top").getAsJsonObject("you").addProperty("shown", false);
+        hid.getAsJsonObject("top").getAsJsonObject("toggle").addProperty("tooltip", "Show me on the board");
+        bankShot(out, "top_hidden", hid, null, 2, -1, -1, new long[]{1000}, new String[]{"top"});
+        com.google.gson.JsonObject wd = m.deepCopy();
+        wd.add("confirm", J("{'kind':'withdraw','title':'Confirm','text':'Withdraw a 2,000 M note?','extra':'You~ll have 10,480 M left. Notes can be lost or stolen.','token':'x'}"));
+        bankShot(out, "confirm_note", wd, null, 2, -1, -1, new long[]{0, 50, 95, 300}, new String[]{"notes"});
+        com.google.gson.JsonObject pc = m.deepCopy();
+        pc.add("confirm", J("{'kind':'pay','title':'Confirm','text':'Send 2,500 M to Kestrel_09?','extra':'You~ll have 9,980 M left.','token':'y'}"));
+        bankShot(out, "confirm_pay", pc, null, 2, 140, 200, new long[]{300}, new String[]{"pay"});
+        com.google.gson.JsonObject fz = m.deepCopy(); fz.addProperty("state", "frozen");
+        for (com.google.gson.JsonElement e : fz.getAsJsonObject("notes").getAsJsonObject("withdraw").getAsJsonArray("buttons")) { e.getAsJsonObject().addProperty("state", "disabled"); e.getAsJsonObject().addProperty("tooltip", "Your account is frozen."); }
+        for (com.google.gson.JsonElement e : fz.getAsJsonObject("notes").getAsJsonArray("list")) { e.getAsJsonObject().getAsJsonObject("button").addProperty("state", "disabled"); e.getAsJsonObject().getAsJsonObject("button").addProperty("tooltip", "Your account is frozen."); }
+        fz.getAsJsonObject("notes").getAsJsonObject("deposit").getAsJsonObject("button").addProperty("state", "disabled");
+        bankShot(out, "frozen", fz, J("{'kind':'err','text':'Your account is frozen.'}"), 2, 237, 225, new long[]{600}, new String[]{"notes"});
+        com.google.gson.JsonObject em = m.deepCopy(); em.getAsJsonObject("notes").add("list", new com.google.gson.JsonArray()); em.getAsJsonObject("notes").getAsJsonObject("summary").addProperty("count", 0); em.getAsJsonObject("notes").getAsJsonObject("summary").addProperty("countText", "0 notes"); em.getAsJsonObject("notes").getAsJsonObject("summary").addProperty("total", 0);
+        bankShot(out, "notes_empty", em, null, 2, -1, -1, new long[]{1000}, new String[]{"notes"});
     }
 
     // A row of item icons on slots at GUI 3, to check icons look as in the inventory / JEI.
