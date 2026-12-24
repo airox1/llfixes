@@ -3,7 +3,7 @@ package llmarks.client.hud;
 import java.util.Random;
 
 // The bounty marker on the right, above the hunger bar (HUD handoff v1, part 5): target + pot in our digit sprites +
-// gold M. Lock-on when it appears, still most of the time, random close calls every 8-25 s, the pot's digits roll up
+// gold M. Lock-on when it appears, still most of the time, random close calls about once a minute (rare: some minutes have none), the pot's digits roll up
 // when it rises, and it is shot away in pieces when the bounty ends by timeout or death.
 // Plain Java, run by the game and by the preview tool. The server decides the bounty; this only shows it.
 public final class BountyHud {
@@ -22,7 +22,8 @@ public final class BountyHud {
     static final int ROLL_AT = 150, ROLL_BASE = 600, ROLL_STAGGER = 150;
 
     // Close calls
-    static final int GAP_MIN = 8000, GAP_MAX = 25000;
+    static final int GAP_MIN = 30000, GAP_MAX = 90000;
+    static final float SKIP_MINUTE = 0.4f;
     static final int BEAT_MS = 250;
     // A "watched"
     static final int A_DRIFT = 1000, A_SETTLE = 700, A_FLASH = 100, A_HOLD = 1200, A_LEAVE = 500;
@@ -107,8 +108,12 @@ public final class BountyHud {
         callA = a;
     }
 
+    // Rare and random (his call): about one close call a minute, and some minutes have none. The first comes 30-90 s
+    // after the last; each further minute is skipped with a 40% chance, up to 4 minutes.
     private int gap() {
-        return GAP_MIN + rnd.nextInt(GAP_MAX - GAP_MIN + 1);
+        int gap = GAP_MIN + rnd.nextInt(GAP_MAX - GAP_MIN + 1);
+        for (int i = 0; i < 4 && rnd.nextFloat() < SKIP_MINUTE; i++) gap += 60000;
+        return gap;
     }
 
     private float textTop(HudFrame f, long now) {
