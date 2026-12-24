@@ -92,6 +92,26 @@ public final class McCanvas implements HudCanvas {
         return true;
     }
 
+    // Players who aren't online: their real skin, looked up once per game session through Minecraft's own profile and
+    // skin system (off the render thread); the default skin shows until it arrives or if the lookup fails.
+    private static final Map<java.util.UUID, net.minecraft.client.resources.PlayerSkin> SKINS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<java.util.UUID> ASKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static net.minecraft.client.resources.PlayerSkin offlineSkin(Minecraft mc, java.util.UUID id, String name) {
+        net.minecraft.client.resources.PlayerSkin have = SKINS.get(id);
+        if (have != null) return have;
+        if (ASKED.add(id)) {
+            java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                com.mojang.authlib.yggdrasil.ProfileResult r = mc.getMinecraftSessionService().fetchProfile(id, false);
+                return r == null ? null : r.profile();
+            }, net.minecraft.Util.backgroundExecutor()).thenCompose(profile -> profile == null
+                    ? java.util.concurrent.CompletableFuture.<net.minecraft.client.resources.PlayerSkin>completedFuture(null)
+                    : mc.getSkinManager().getOrLoad(profile)).thenAccept(skin -> { if (skin != null) SKINS.put(id, skin); })
+                    .exceptionally(t -> null);
+        }
+        return net.minecraft.client.resources.DefaultPlayerSkin.get(id);
+    }
+
     @Override
     public void face(String uuid, String name, float x, float y, float shade) {
         net.minecraft.client.resources.PlayerSkin skin;
@@ -99,7 +119,7 @@ public final class McCanvas implements HudCanvas {
         try { id = java.util.UUID.fromString(uuid); } catch (Exception e) { id = new java.util.UUID(0, 0); }
         Minecraft mc = Minecraft.getInstance();
         net.minecraft.client.multiplayer.PlayerInfo pi = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(id);
-        skin = pi != null ? pi.getSkin() : net.minecraft.client.resources.DefaultPlayerSkin.get(id);
+        skin = pi != null ? pi.getSkin() : offlineSkin(mc, id, name);
         if (shade != 1f) RenderSystem.setShaderColor(shade, shade, shade, 1f);
         net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, skin, Math.round(snap(x)), Math.round(snap(y)), 8);
         if (shade != 1f) RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
