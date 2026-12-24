@@ -56,6 +56,7 @@ public final class TradeView {
         if (model.has("item") && model.get("item").isJsonObject()) selected = str(model.getAsJsonObject("item"), "id", selected);
         dirty = true;
         onModelPanel();
+        onModelWeekly();
     }
 
     // Weekly / Builder / Your inventory fall back to All when the mode switches and the tab isn't there.
@@ -80,6 +81,7 @@ public final class TradeView {
     }
 
     public void render(HudCanvas c, int screenW, int screenH, int mx, int my, long now) {
+        this.now = now;
         ox = (screenW - W) / 2;
         oy = (screenH - H) / 2;
         mouseX = mx;
@@ -97,6 +99,7 @@ public final class TradeView {
         sh = screenH;
         drawHistory(c, now);
         drawSellAll(c, now);
+        drawConfirm(c, now);
         drawTooltip(c);
     }
 
@@ -122,7 +125,17 @@ public final class TradeView {
         return arr(model, "sideTabs");
     }
 
+    // Weekly stock hides the category tabs and shows the countdown plaque instead.
+    boolean weeklyTab() {
+        return !sell() && openTab.equals("side:weekly");
+    }
+
+    boolean builderTab() {
+        return !sell() && openTab.equals("side:builder");
+    }
+
     void drawTopTabs(HudCanvas c) {
+        if (weeklyTab()) { drawWeeklyPlaque(c); return; }
         JsonArray tabs = topTabs();
         JsonArray slots = L.arr("tab_icon_slots");
         int open = -1;
@@ -160,6 +173,12 @@ public final class TradeView {
             }
             L.place(c, "side_tab_" + i + "_closed", ox, oy);
             icon(c, tabs.get(i).getAsJsonObject(), slots, i, 0);
+            if ("locked".equals(str(tabs.get(i).getAsJsonObject(), "state", "ok"))) { // greyed: the server has it switched off
+                JsonObject o = L.obj("side_tab_" + i + "_closed");
+                c.layer(250);
+                c.fill(ox + Layout.i(o, "x", 12) + 2, oy + Layout.i(o, "y", 70) + 2, Layout.i(o, "w", 30) - 4, Layout.i(o, "h", 28) - 4, 0x8C140C06);
+                c.endLayer();
+            }
         }
         if (open >= 0) {
             L.place(c, "side_tab_" + open + "_open", ox, oy);
@@ -182,8 +201,21 @@ public final class TradeView {
         boolean s = sell();
         Layout.textCentred(c, buyLabel, ox + buy.get(0).getAsFloat(), oy + buy.get(1).getAsFloat(),
                 s ? SWITCH_OFF : CREAM_ACTIVE, s ? -1 : shadowOf(CREAM_ACTIVE));
+        if (sellLocked()) { // Weekly stock / Builder: Sell darkened with a padlock; a click only nudges it
+            float nd = now - lockNudgeAt < 200 ? (float) Math.round(Math.sin((now - lockNudgeAt) / 200.0 * Math.PI * 3)) : 0;
+            JsonObject lk = L.obj("switch_sell_locked");
+            L.place(c, "switch_sell_locked", ox, oy, nd, 0, 1f);
+            c.text(sellLabel, ox + Layout.i(lk, "x", 273) + 15 + nd, oy + Layout.i(lk, "y", 55) + 3, 0xFF000000 | Anim.rgb(96, 70, 46), 0);
+            return;
+        }
         Layout.textCentred(c, sellLabel, ox + sellPt.get(0).getAsFloat(), oy + sellPt.get(1).getAsFloat(),
                 s ? CREAM_ACTIVE : SWITCH_OFF, s ? shadowOf(CREAM_ACTIVE) : -1);
+    }
+
+    long lockNudgeAt = -100000;
+
+    boolean sellLocked() {
+        return weeklyTab() || builderTab();
     }
 
     static int shadowOf(int rgb) {
@@ -475,6 +507,14 @@ public final class TradeView {
             if (amountFocused && (now / 500) % 2 == 0) at = at + "_";
             Layout.textCentred(c, at, ox + Layout.f(a, "cx", 271), oy + Layout.f(a, "cy", 149), 0xFFFFFF, shadowOf(0xFFFFFF));
         }
+        if (builderTab() && have) { // the Build only strip stays up over the second panel line
+            JsonObject nb = L.obj("notice_build_only"), nt = L.obj("notice_text");
+            float bx = ox + Layout.i(nb, "x", 227), by = oy + Layout.i(nb, "y", 176);
+            L.draw(c, "notice_build_only", bx, by, 1f);
+            c.itemScaled("minecraft:bricks", bx + 4, by + 3, 0.5f);
+            int col = Anim.rgb(255, 214, 110);
+            Layout.textCentred(c, "Build only", ox + Layout.f(nt, "cx_text", 276), by + 5.5f, col, shadowOf(col));
+        }
         drawNotice(c, now);
         drawTradeButton(c, now, have);
         drawUndo(c, now);
@@ -510,6 +550,12 @@ public final class TradeView {
         else st = "trade_disabled";
         L.place(c, st, ox, oy, dx, 0, 1f);
         if (!have) return;
+        if ("trade_soldout".equals(st)) { // faded label: why it can't trade
+            String why = "soldout".equals(qs) ? "Sold out" : "room".equals(qs) ? "Inventory full" : "Limit reached";
+            JsonObject b = L.obj("trade_soldout");
+            Layout.textCentred(c, why, ox + Layout.i(b, "x", 252) + Layout.i(b, "w", 64) / 2f + dx, oy + Layout.i(b, "y", 190) + 11, Anim.rgb(150, 150, 150), -1);
+            return;
+        }
         JsonObject q = quote();
         String price;
         if (q != null && q.has("pay")) price = Anim.commas((long) num(q, "pay", 0));
@@ -574,7 +620,7 @@ public final class TradeView {
     void trade() {
         if (selected == null) return;
         String qs = quoteState();
-        if ("poor".equals(qs)) { shakeAt = now; return; } // can't afford: red shake, no trade
+        if ("poor".equals(qs) || "soldout".equals(qs) || "room".equals(qs) || "limit".equals(qs) || "capped".equals(qs)) { shakeAt = now; return; } // can't trade: the shake, no trade
         if (!"ok".equals(qs) || !quoteMatches()) return;
         JsonObject f = new JsonObject();
         f.addProperty("entryId", selected);
@@ -816,6 +862,160 @@ public final class TradeView {
         return true; // a dialog takes every click
     }
 
+    // ---- step 5: Weekly stock, Builder, confirms ----
+
+    long weeklyEnd = -1;      // countdown end on the screen clock
+    boolean weeklyFresh;
+    String weekShown;
+    long glintAt = -100000;
+    static boolean builderNoticeSeen; // the Builder's stock notice shows once per game session
+
+    JsonObject weekly() {
+        return model.has("weekly") && model.get("weekly").isJsonObject() ? model.getAsJsonObject("weekly") : null;
+    }
+
+    static String countdown(long ms) { // same wording as the server: "New stock in 2d 5h"
+        long m = Math.max(0, (ms + 59999) / 60000), d = m / 1440, h = (m % 1440) / 60, mi = m % 60;
+        return "New stock in " + (d > 0 ? d + "d " + h + "h" : h > 0 ? h + "h " + mi + "m" : Math.max(1, mi) + "m");
+    }
+
+    void drawWeeklyPlaque(HudCanvas c) {
+        JsonObject wk = weekly();
+        if (wk == null) return;
+        if (weeklyFresh) { weeklyEnd = now + (long) num(wk, "msLeft", 0); weeklyFresh = false; }
+        String text = weeklyEnd >= 0 ? countdown(weeklyEnd - now) : str(wk, "countdownText", "");
+        JsonObject pq = L.obj("weekly_plaque");
+        float x = ox + Layout.i(pq, "x", 37), y = oy + Layout.i(pq, "y", 51);
+        int w = c.width(text) + 21, tw = L.texW("weekly_plaque"), th = L.texH("weekly_plaque");
+        String t = L.tex("weekly_plaque");
+        // the clock end stays whole; the board is cut to length (tiled past the texture's own width) with its 3 px right edge
+        int body = w - 3;
+        int first = Math.min(body, tw - 3);
+        c.sprite(t, x, y, 0, 0, first, th, tw, th, 1f, 1f, 0xFFFFFF);
+        for (int dx = first; dx < body; dx += tw - 23) c.sprite(t, x + dx, y, 20, 0, Math.min(tw - 23, body - dx), th, tw, th, 1f, 1f, 0xFFFFFF);
+        c.sprite(t, x + body, y, tw - 3, 0, 3, th, tw, th, 1f, 1f, 0xFFFFFF);
+        c.text(text, x + 15, y + 3, 0xFF000000 | Anim.rgb(255, 214, 110));
+        int gf = (int) ((now - glintAt) / 35);
+        if (gf >= 0 && gf < 13) { // restock: the glint runs over the plaque
+            c.clip((int) x, (int) y, (int) (x + w), (int) (y + th));
+            L.draw(c, String.format("weekly_glint_%02d", gf), x, y, 1f);
+            c.endClip();
+        }
+    }
+
+    void onModelWeekly() {
+        JsonObject wk = weekly();
+        if (wk == null) return;
+        weeklyFresh = true;
+        String w = str(wk, "week", "");
+        if (weekShown != null && !weekShown.equals(w)) { glintAt = now; dirty = true; }
+        weekShown = w;
+    }
+
+    JsonObject confirmModel() {
+        return model.has("confirm") && model.get("confirm").isJsonObject() ? model.getAsJsonObject("confirm") : null;
+    }
+
+    boolean confirmOpen() {
+        return confirmModel() != null || builderNoticeUp();
+    }
+
+    boolean builderNoticeUp() {
+        return builderTab() && !builderNoticeSeen && builderOn();
+    }
+
+    boolean builderOn() {
+        for (JsonElement e : sideTabs()) {
+            JsonObject t = e.getAsJsonObject();
+            if ("builder".equals(str(t, "id", ""))) return "ok".equals(str(t, "state", "ok"));
+        }
+        return false;
+    }
+
+    long confirmAt = -1;
+    Object confirmShown;
+
+    // Big-buy confirm, Builder buy confirm and the Builder's first-open notice: parchment dialogs like Sell all.
+    void drawConfirm(HudCanvas c, long now) {
+        JsonObject cf = confirmModel();
+        Object key = cf != null ? cf : builderNoticeUp() ? "notice" : null;
+        if (key == null) { confirmShown = null; cdlg = null; return; }
+        if (confirmShown == null || !confirmShown.equals(key)) { confirmShown = key; confirmAt = now; }
+        long saved = viewAt;
+        viewAt = confirmAt; // dialogFrame animates from viewAt
+        c.layer(450);
+        int gold = Anim.rgb(150, 96, 14);
+        if (cf == null) { // "Builder's stock" notice, one "I understand" button
+            float[] d = dialogFrame(c, "dialog_builder_notice", now);
+            cdlg = d;
+            dialogTitle(c, d, "Builder's stock");
+            buildOnlyLine(c, d[0] + d[2] / 2f, d[1] + 26, gold);
+            String[] ln = {"You can place it and", "mine it by hand.", "It can't be crafted, used", "or broken by machines."};
+            float y = d[1] + 38; // MC 9 px lines, a 3 px gap between the two sentences
+            for (int i = 0; i < ln.length; i++) { Layout.textCentred(c, ln[i], d[0] + d[2] / 2f, y + 4, INK, -1); y += i == 1 ? 12 : 9; }
+            float bx = d[0] + (d[2] - 84) / 2f, by = d[1] + d[3] - 25;
+            boolean hov = mouseX >= bx && mouseY >= by && mouseX < bx + 84 && mouseY < by + 17;
+            L.draw(c, "dlg_ok".equals(pressed) ? "pbtn_wide_confirm_pressed" : hov ? "pbtn_wide_confirm_hover" : "pbtn_wide_confirm_normal", bx, by, 1f);
+            Layout.textCentred(c, "I understand", bx + 42, by + 8.5f + ("dlg_ok".equals(pressed) ? 1 : 0), PBTN_LIGHT, Anim.rgb(24, 70, 24));
+        } else {
+            boolean builder = "builder".equals(str(cf, "kind", "")) || cf.has("buildOnly") && cf.get("buildOnly").getAsBoolean();
+            float[] d = dialogFrame(c, builder ? "dialog_buy_confirm" : "dialog_bigbuy_confirm", now);
+            cdlg = d;
+            dialogTitle(c, d, "Buy?");
+            String id = str(cf, "id", null);
+            String name = id != null && info != null ? info.name(id) : str(cf, "label", "");
+            float cx = d[0] + d[2] / 2f;
+            Layout.textCentred(c, "Buy " + Anim.commas((long) num(cf, "n", 0)) + " " + name, cx, d[1] + 28, INK, -1);
+            String total = "for " + Anim.commas((long) num(cf, "total", 0));
+            float tw = c.width(total) + 2 + 11, tx = Math.round(cx - tw / 2f);
+            c.text(total, tx, d[1] + 34, 0xFF000000 | (builder ? gold : INK), 0);
+            L.draw(c, "marks_coin_small", tx + c.width(total) + 2, d[1] + 32.5f, 1f);
+            if (builder) buildOnlyLine(c, cx, d[1] + 47, gold);
+            float by = d[1] + d[3] - 25;
+            pbutton(c, "cancel", "Cancel", d[0] + 10, by, true, "dlg_cancel");
+            pbutton(c, "confirm", "Buy", d[0] + d[2] - 10 - 62, by, true, "dlg_ok");
+        }
+        c.endLayer();
+        viewAt = saved;
+    }
+
+    // "(bricks) For building only" in gold ink, centred: Minecraft's own bricks block at half size, as he asked.
+    void buildOnlyLine(HudCanvas c, float cx, float y, int col) {
+        String t = "For building only";
+        float w = 8 + 3 + c.width(t), x = Math.round(cx - w / 2f);
+        c.itemScaled("minecraft:bricks", x, y, 0.5f);
+        c.text(t, x + 11, y, 0xFF000000 | col, 0);
+    }
+
+    float[] cdlg;
+
+    boolean confirmClick() {
+        if (cdlg == null) return true;
+        float by = cdlg[1] + cdlg[3] - 25;
+        JsonObject cf = confirmModel();
+        if (cf == null) { // the notice's one button
+            float bx = cdlg[0] + (cdlg[2] - 84) / 2f;
+            if (mouseX >= bx && mouseY >= by && mouseX < bx + 84 && mouseY < by + 17) { pressed = "dlg_ok"; builderNoticeSeen = true; }
+            return true;
+        }
+        if (mouseX >= cdlg[0] + 10 && mouseX < cdlg[0] + 72 && mouseY >= by && mouseY < by + 17) {
+            pressed = "dlg_cancel";
+            host.act("back", new JsonObject());
+        } else if (mouseX >= cdlg[0] + cdlg[2] - 72 && mouseX < cdlg[0] + cdlg[2] - 10 && mouseY >= by && mouseY < by + 17) {
+            pressed = "dlg_ok";
+            confirmYes(cf);
+        }
+        return true;
+    }
+
+    void confirmYes(JsonObject cf) {
+        JsonObject f = new JsonObject();
+        f.addProperty("entryId", str(cf, "id", selected == null ? "" : selected));
+        f.addProperty("qty", (long) num(cf, "n", amount()));
+        f.addProperty("token", str(cf, "token", ""));
+        host.act("buy", f);
+    }
+
     // ---- grid ----
 
     static final int COLS = 9, ROWS = 8;
@@ -841,6 +1041,8 @@ public final class TradeView {
         String state;  // sell: fav_locked, capped, ... from the model
         String note;
         int invSlot = -1; // Your inventory: the real slot
+        boolean weekly;
+        long left, stock;  // weekly: what's left of this week's stock
     }
 
     java.util.Set<String> favSet = new java.util.HashSet<>();
@@ -865,7 +1067,27 @@ public final class TradeView {
         cells.clear();
         emptyText = null;
         emptySearch = false;
-        JsonObject cat = catalog();
+        if (weeklyTab()) { // this week's stock only, with what's left
+            JsonObject wk = weekly();
+            for (JsonElement e : wk == null ? new JsonArray() : arr(wk, "slots")) {
+                JsonObject o = e.getAsJsonObject();
+                Cell cl = new Cell();
+                cl.id = str(o, "id", null);
+                if (cl.id == null || (info != null && !info.exists(cl.id))) continue;
+                cl.price = num(o, "price", 0);
+                cl.left = (long) num(o, "left", 0);
+                cl.stock = (long) num(o, "stock", 0);
+                cl.own = -1;
+                cl.dim = cl.left < 1;
+                cl.weekly = true;
+                cells.add(cl);
+            }
+            if (wk == null) emptyText = "Loading...";
+            else if (cells.isEmpty()) emptyText = "Nothing here yet";
+            scroll = 0;
+            return;
+        }
+        JsonObject cat = builderTab() ? catalogs.get("builder") : catalog();
         if (cat == null && !(sell() && openTab.equals("side:inv"))) {
             emptyText = "Loading...";
             return;
@@ -997,6 +1219,11 @@ public final class TradeView {
                 if (sel) L.draw(c, "slot_selected", x - 1, y - 1, 1f);
                 // Counts up to 999 fit in a slot; above that the slot shows 1k+ (the only short number, it marks a slot that is full) and the tooltip has the full number.
                 c.item(cl.id, cl.own > 999 ? 1 : (int) Math.max(1, cl.own), x + 1, y + 1);
+                if (builderTab()) { // build-only badge: Minecraft's bricks at half size
+                    c.layer(240);
+                    c.itemScaled("minecraft:bricks", x + 1, y + 9, 0.5f);
+                    c.endLayer();
+                }
                 if (cl.own > 999) {
                     c.layer(200);
                     c.text("1k+", x + 18 - c.width("1k+"), y + 10, 0xFFFFFFFF);
@@ -1010,6 +1237,11 @@ public final class TradeView {
                 else if (!invMode && favSet.contains(cl.id)) L.draw(c, "slot_fav_sparkle_" + sparkleFrame(now), x, y, 1f);
                 if (i == hover && !cl.dim) L.draw(c, "slot_hover", x + 1, y + 1, 1f);
                 c.endLayer();
+                if (cl.weekly && cl.left < 1) { // sold out: greyed with a red 0 on top
+                    c.layer(260);
+                    c.text("0", x + 18 - c.width("0"), y + 10, 0xFFFF5040);
+                    c.endLayer();
+                }
             }
         }
         if (invMode) { // gold hairline between the main inventory and the hotbar, a darker line above it
@@ -1071,8 +1303,8 @@ public final class TradeView {
         java.util.List<String> lines = null;
         java.util.List<Integer> colors = new java.util.ArrayList<>();
         int hover = cellAt();
-        if (sheetOpen() || dialogOpen()) {
-            if (dialogOpen()) return; // nothing under a dialog has a tooltip
+        if (sheetOpen() || dialogOpen() || confirmOpen()) {
+            if (dialogOpen() || confirmOpen()) return; // nothing under a dialog has a tooltip
             int r = historyRowAt();
             if (r >= 0) {
                 JsonObject h = history().get(r).getAsJsonObject();
@@ -1094,6 +1326,11 @@ public final class TradeView {
             lines.add(name(cl.id)); colors.add(TT_NAME);
             if (cl.price > 0) { lines.add(priceText(cl.price)); colors.add(TT_TEXT); }
             if (sell()) { lines.add("You have: " + Anim.commas(Math.max(0, cl.own))); colors.add(TT_TEXT); }
+            else if (cl.weekly) {
+                lines.add(cl.left < 1 ? "Sold out until the new stock" : "Server stock: " + Anim.commas(cl.left)); colors.add(cl.left < 1 ? TT_RED : TT_TEXT);
+                JsonObject wk = weekly();
+                if (wk != null && wk.has("tip")) { lines.add(str(wk, "tip", "")); colors.add(Anim.rgb(190, 170, 130)); }
+            } else if (builderTab()) { lines.add("Stock: no limit"); colors.add(TT_TEXT); lines.add("For building only"); colors.add(Anim.rgb(255, 214, 110)); }
             else { lines.add("Stock: no limit"); colors.add(TT_TEXT); }
             if (cl.daily > 0) {
                 long used = 0;
@@ -1119,7 +1356,11 @@ public final class TradeView {
             if (over("tab_" + i + "_closed")) return str(tabs.get(i).getAsJsonObject(), "label", "");
         JsonArray side = sideTabs();
         for (int i = 0; i < Math.min(4, side.size()); i++)
-            if (over("side_tab_" + i + "_closed")) return str(side.get(i).getAsJsonObject(), "label", "");
+            if (over("side_tab_" + i + "_closed")) {
+                JsonObject t = side.get(i).getAsJsonObject();
+                String note = str(t, "note", "");
+                return str(t, "label", "") + ("locked".equals(str(t, "state", "ok")) && !note.isEmpty() ? ": " + note : "");
+            }
         if (over("history_btn_normal")) return "Recent trade history";
         if (sell() && over("sellall_btn_normal")) return "Sell all";
         if (over("undo_active")) return undoEnd > now ? "Undo (" + Math.max(1, (undoEnd - now + 999) / 1000) + " s)" : "Undo";
@@ -1175,7 +1416,12 @@ public final class TradeView {
     public boolean mouseClicked(double mx, double my, int button) {
         mouseX = (int) mx;
         mouseY = (int) my;
+        if (confirmOpen()) return confirmClick();
         if (dialogOpen()) return dialogClick();
+        if (sellLocked() && over("switch_slide_00") && mouseX - ox >= Layout.i(L.obj("switch_sell_locked"), "x", 273)) {
+            lockNudgeAt = now; // Sell is locked on Weekly stock and Builder
+            return true;
+        }
         if (sheetOpen()) {
             int r = historyRowAt();
             if (over("history_btn_normal") || r < 0) { // history button again, or a click outside: roll it up
@@ -1251,7 +1497,7 @@ public final class TradeView {
             host.act("mode", f);
             return true;
         }
-        JsonArray tabs = topTabs();
+        JsonArray tabs = weeklyTab() ? new JsonArray() : topTabs();
         for (int i = 0; i < Math.min(6, tabs.size()); i++) {
             if (over("tab_" + i + "_closed")) {
                 setTab("top:" + str(tabs.get(i).getAsJsonObject(), "id", ""));
@@ -1261,7 +1507,7 @@ public final class TradeView {
         JsonArray side = sideTabs();
         for (int i = 0; i < Math.min(4, side.size()); i++) {
             if (over("side_tab_" + i + "_closed")) {
-                setTab("side:" + str(side.get(i).getAsJsonObject(), "id", ""));
+                if (!"locked".equals(str(side.get(i).getAsJsonObject(), "state", "ok"))) setTab("side:" + str(side.get(i).getAsJsonObject(), "id", ""));
                 return true;
             }
         }
@@ -1389,6 +1635,11 @@ public final class TradeView {
         return true;
     }
 
+    // For the preview tool: whether the Builder notice was already seen this session.
+    public static void previewNoticeSeen(boolean seen) {
+        builderNoticeSeen = seen;
+    }
+
     // For the preview tool: the amount picked for the selected item.
     public void previewAmount(int n) {
         if (selected != null) amounts.put(selected, n);
@@ -1407,6 +1658,13 @@ public final class TradeView {
     }
 
     public boolean keyPressed(int key, boolean ctrl) {
+        if (confirmOpen() && (key == 256 || key == 257 || key == 335)) {
+            JsonObject cf = confirmModel();
+            if (cf == null) builderNoticeSeen = key != 256 || builderNoticeSeen; // Esc leaves the notice up
+            else if (key == 256) host.act("back", new JsonObject());
+            else confirmYes(cf);
+            return true;
+        }
         if ((dialogOpen() || sheetOpen()) && key == 256) { // Esc closes the dialog or the history, not the screen
             host.act("back", new JsonObject());
             return true;

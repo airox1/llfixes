@@ -87,6 +87,16 @@ public final class McCanvas implements HudCanvas {
     }
 
     @Override
+    public boolean itemScaled(String id, float x, float y, float scale) {
+        g.pose().pushPose();
+        g.pose().translate(snap(x), snap(y), 0);
+        g.pose().scale(scale, scale, 1f);
+        boolean ok = item(id, 1, 0, 0);
+        g.pose().popPose();
+        return ok;
+    }
+
+    @Override
     public boolean item(String id, int count, float x, float y, int size) {
         if (size <= 1) return item(id, count, x, y);
         g.pose().pushPose();

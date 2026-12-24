@@ -24,6 +24,11 @@ public interface HudCanvas {
         return item(id, count, x, y);
     }
 
+    // An item icon at a fraction of its size (the Builder brick badge draws Minecraft's bricks at half size).
+    default boolean itemScaled(String id, float x, float y, float scale) {
+        return item(id, 1, x, y);
+    }
+
     // A vanilla GUI sprite (textures/gui/sprites/<path>.png), for the toast panels of vanilla toasts.
     void vanillaSprite(String path, float x, float y, int w, int h);
 

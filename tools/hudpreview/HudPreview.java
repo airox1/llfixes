@@ -162,6 +162,11 @@ public final class HudPreview {
 
         public boolean item(String id, int count, float x, float y) { return item(id, count, x, y, 1); }
 
+        public boolean itemScaled(String id, float x, float y, float sc) {
+            if (!model(id, snap(x), snap(y), sc)) { g.setColor(new Color(0x8A7A66)); g.fillRect(Math.round(snap(x) * s), Math.round(snap(y) * s), Math.round(16 * s * sc), Math.round(16 * s * sc)); }
+            return true;
+        }
+
         public boolean item(String id, int count, float x, float y, int k) {
             // Draw it as the inventory / JEI does: the item model (3D for blocks), not a raw texture. Preview only.
             if (!model(id, snap(x), snap(y), k)) {
@@ -181,7 +186,7 @@ public final class HudPreview {
             try { return com.google.gson.JsonParser.parseString(Files.readString(f)).getAsJsonObject(); } catch (Exception e) { return null; }
         }
 
-        boolean model(String id, float x, float y, int k) {
+        boolean model(String id, float x, float y, float k) {
             String ns = id.substring(0, id.indexOf(':')), n = id.substring(id.indexOf(':') + 1);
             java.util.Map<String, String> tex = new java.util.HashMap<>();
             com.google.gson.JsonArray elements = null;
@@ -214,7 +219,7 @@ public final class HudPreview {
             java.util.List<com.google.gson.JsonObject> els = new java.util.ArrayList<>();
             for (var e : elements) els.add(e.getAsJsonObject());
             els.sort(java.util.Comparator.comparingDouble(e -> { double[] f = v3(e, "from"), t = v3(e, "to"); return -((f[0] + t[0]) + (f[2] + t[2])) * 0.5 + (f[1] + t[1]) * 0.25; }));
-            BufferedImage out = new BufferedImage(16 * s * k, 16 * s * k, BufferedImage.TYPE_INT_ARGB);
+            BufferedImage out = new BufferedImage(Math.max(1, Math.round(16 * s * k)), Math.max(1, Math.round(16 * s * k)), BufferedImage.TYPE_INT_ARGB);
             for (com.google.gson.JsonObject e : els) {
                 double[] f = v3(e, "from"), t = v3(e, "to");
                 com.google.gson.JsonObject faces = e.has("faces") ? e.getAsJsonObject("faces") : new com.google.gson.JsonObject();
@@ -251,7 +256,7 @@ public final class HudPreview {
             return Files.exists(f) ? img(f) : null;
         }
 
-        void face(BufferedImage out, int k, java.util.Map<String, String> tex, com.google.gson.JsonObject faces, String name, double[] o, double[] a, double[] b, double[] uvDef, float shade) {
+        void face(BufferedImage out, float k, java.util.Map<String, String> tex, com.google.gson.JsonObject faces, String name, double[] o, double[] a, double[] b, double[] uvDef, float shade) {
             if (!faces.has(name)) return;
             com.google.gson.JsonObject fc = faces.getAsJsonObject(name);
             String t = fc.has("texture") ? fc.get("texture").getAsString() : null;
@@ -266,7 +271,7 @@ public final class HudPreview {
             int fs = im.getWidth(); // animated strips: first frame
             double ax = a[0] - o[0], ay = a[1] - o[1], bx = b[0] - o[0], by = b[1] - o[1], det = ax * by - ay * bx;
             if (Math.abs(det) < 1e-9) return;
-            int S = s * k;
+            float S = s * k;
             for (int py = 0; py < out.getHeight(); py++)
                 for (int px = 0; px < out.getWidth(); px++) {
                     double gx = (px + 0.5) / S, gy = (py + 0.5) / S, dx = gx - o[0], dy = gy - o[1];
@@ -409,6 +414,7 @@ public final class HudPreview {
         else if (sc.equals("trade1")) trade1(out, Path.of(args[4]));
         else if (sc.equals("trade3")) trade3(out, Path.of(args[4]), Path.of(args[5]), Path.of(args[6]));
         else if (sc.equals("trade4")) trade4(out, Path.of(args[4]), Path.of(args[5]));
+        else if (sc.equals("trade5")) trade5(out, Path.of(args[4]), Path.of(args[5]));
         else if (sc.equals("items")) items(out, args[4].split(","));
         else if (sc.equals("trade2")) trade2(out, Path.of(args[4]), Path.of(args[5]), mc);
     }
@@ -552,6 +558,7 @@ public final class HudPreview {
         public void text(String t, float x, float y, int argb, int sh) { c.text(t, ox + x, oy + y, argb, sh); }
         public boolean item(String id, int count, float x, float y) { return c.item(id, count, ox + x, oy + y); }
         public boolean item(String id, int count, float x, float y, int k) { return c.item(id, count, ox + x, oy + y, k); }
+        public boolean itemScaled(String id, float x, float y, float k) { return c.itemScaled(id, ox + x, oy + y, k); }
         public void vanillaSprite(String p, float x, float y, int w, int h) { c.vanillaSprite(p, ox + x, oy + y, w, h); }
         public void sprite(String n, float x, float y, int u, int v, int w, int h, int tw, int th, float ds, float a, int rgb) { c.sprite(n, ox + x, oy + y, u, v, w, h, tw, th, ds, a, rgb); }
         public int[] pixels(String n) { return c.pixels(n); }
@@ -670,6 +677,59 @@ public final class HudPreview {
             c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
             v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 10000 + (Long) shots[k][3]);
             ImageIO.write(img, "png", out.resolve("s" + k + ".png").toFile());
+        }
+    }
+
+    static com.google.gson.JsonObject J(String s) { return com.google.gson.JsonParser.parseString(s.replace('\'', '"')).getAsJsonObject(); }
+
+    // Step 5: Weekly stock (plaque, sold out), big-buy confirm, Builder tab (badge, Build only strip, notice, confirm), Builder locked.
+    static void trade5(Path out, Path catSample, Path sellSample) throws Exception {
+        com.google.gson.JsonObject cat = json(catSample);
+        com.google.gson.JsonObject base = json(sellSample).getAsJsonObject("model");
+        base.addProperty("mode", "buy"); base.addProperty("balance", 1250);
+        base.add("modes", com.google.gson.JsonParser.parseString("[{\"id\":\"buy\",\"label\":\"BUY\",\"state\":\"ok\"},{\"id\":\"sell\",\"label\":\"SELL\",\"state\":\"ok\"}]"));
+        base.add("sideTabs", com.google.gson.JsonParser.parseString("[{\"id\":\"all\",\"label\":\"All\",\"icon\":\"minecraft:chest\",\"state\":\"ok\"},{\"id\":\"favs\",\"label\":\"Favourites\",\"icon\":\"minecraft:nether_star\",\"state\":\"ok\"},{\"id\":\"weekly\",\"label\":\"Weekly stock\",\"icon\":\"minecraft:clock\",\"state\":\"ok\"},{\"id\":\"builder\",\"label\":\"Builder\",\"icon\":\"minecraft:bricks\",\"state\":\"ok\"}]"));
+        base.add("weekly", J("{'week':'2026-12-21','msLeft':191000000,'tip':'Limited stock, priced at its fair value.','slots':[{'id':'minecraft:shulker_box','price':1500,'stock':4,'left':3},{'id':'minecraft:netherite_ingot','price':4000,'stock':2,'left':2},{'id':'minecraft:elytra','price':15000,'stock':1,'left':0},{'id':'minecraft:diamond','price':80,'stock':16,'left':9},{'id':'minecraft:golden_apple','price':40,'stock':8,'left':0}]}"));
+        com.google.gson.JsonObject wk = base.deepCopy();
+        wk.add("item", J("{'id':'minecraft:elytra','lines':[{'label':'Each','value':'15,000'},{'label':'Server stock','value':'0'}],'max':0,'fav':false,'quote':{'ok':false,'state':'soldout','err':'Sold out until the new stock.'}}"));
+        com.google.gson.JsonObject big = base.deepCopy();
+        big.add("item", J("{'id':'minecraft:diamond','lines':[{'label':'Each','value':'80'},{'label':'Stock','value':'no limit'}],'max':15,'fav':false,'quote':{'ok':true,'n':8,'cost':640,'text':'Buy 8 Diamond for 640'}}"));
+        big.add("confirm", J("{'kind':'bigbuy','id':'minecraft:diamond','label':'Diamond','n':8,'total':640,'token':'t1'}"));
+        com.google.gson.JsonObject bld = base.deepCopy();
+        bld.add("item", J("{'id':'minecraft:gold_block','lines':[{'label':'Each','value':'36'},{'label':'Stock','value':'no limit'}],'max':34,'fav':false,'quote':{'ok':true,'n':16,'cost':576,'text':'Buy 16 Block of Gold for 576'}}"));
+        com.google.gson.JsonObject bcat = J("{'list':'builder','tabs':[],'rows':[['minecraft:gold_block',36,-1,0],['minecraft:iron_block',9,-1,0],['minecraft:diamond_block',72,-1,0],['minecraft:emerald_block',45,-1,0],['minecraft:lapis_block',9,-1,0],['minecraft:quartz_block',4,-1,0],['minecraft:amethyst_block',2,-1,0],['minecraft:copper_block',4,-1,0]]}");
+        com.google.gson.JsonObject bcf = bld.deepCopy();
+        bcf.add("confirm", J("{'kind':'builder','id':'minecraft:gold_block','n':16,'total':576,'token':'t2'}"));
+        com.google.gson.JsonObject locked = base.deepCopy();
+        locked.add("sideTabs", com.google.gson.JsonParser.parseString("[{\"id\":\"all\",\"label\":\"All\",\"icon\":\"minecraft:chest\",\"state\":\"ok\"},{\"id\":\"favs\",\"label\":\"Favourites\",\"icon\":\"minecraft:nether_star\",\"state\":\"ok\"},{\"id\":\"weekly\",\"label\":\"Weekly stock\",\"icon\":\"minecraft:clock\",\"state\":\"ok\"},{\"id\":\"builder\",\"label\":\"Builder\",\"icon\":\"minecraft:bricks\",\"state\":\"locked\",\"note\":\"Comes with the Builder step.\"}]"));
+        // model, tab, mouse x, y, time, notice seen, amount
+        Object[][] shots = {
+                {wk, "side:weekly", -1, -1, 700L, true, 1},
+                {wk, "side:weekly", 85, 80, 700L, true, 1},
+                {big, "side:all", -1, -1, 700L, true, 8},
+                {bld, "side:builder", 50, 80, 700L, true, 16},
+                {bld, "side:builder", -1, -1, 700L, false, 16},
+                {bcf, "side:builder", -1, -1, 700L, true, 16},
+                {locked, "side:all", 25, 160, 700L, true, 1},
+        };
+        for (int k = 0; k < shots.length; k++) {
+            int scale = 2, W = 360, H = 250;
+            llmarks.client.ui.TradeView.previewNoticeSeen((Boolean) shots[k][5]);
+            llmarks.client.ui.TradeView v = new llmarks.client.ui.TradeView(layout("trade"), (a, f) -> {}, STAND_IN);
+            v.setCatalog("sell", cat); v.setCatalog("buy", cat); v.setCatalog("builder", bcat);
+            v.setOpenTab((String) shots[k][1]);
+            v.setModel(((com.google.gson.JsonObject) shots[k][0]).deepCopy());
+            v.setOpenTab((String) shots[k][1]);
+            v.previewState("", "az", 0);
+            v.previewAmount((Integer) shots[k][6]);
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            int ox = (W - 340) / 2, oy = (H - 233) / 2;
+            int mx = (Integer) shots[k][2], my = (Integer) shots[k][3];
+            v.render(new Canvas(new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB), scale), W, H, -1000, -1000, 10000);
+            c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+            v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 10000 + (Long) shots[k][4]);
+            ImageIO.write(img, "png", out.resolve("w" + k + ".png").toFile());
         }
     }
 
