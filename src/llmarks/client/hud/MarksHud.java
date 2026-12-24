@@ -114,9 +114,13 @@ public final class MarksHud {
         }
     }
 
-    // Test command, client only: /llmarks hud gain <n> | loss <n> | set <n> | show | afk on|off | streak <day> [prevDay]
+    // Test commands, client only (off unless -Dllfixes.testCommands=true): /llmarks hud gain <n> | loss <n> | set <n> | show | afk on|off | streak <day> [prevDay]
     // | bounty set <pot> | bounty end <expired|died|claimed|cancelled> | bounty watched | bounty searched. Only changes what this client draws.
+    // Not in normal play (his call): only registered when the game starts with -Dllfixes.testCommands=true.
+    static final boolean TEST_COMMANDS = Boolean.getBoolean("llfixes.testCommands");
+
     private static void onClientCommands(RegisterClientCommandsEvent event) {
+        if (!TEST_COMMANDS) return;
         event.getDispatcher().register(Commands.literal("llmarks").then(Commands.literal("toast")
                 .then(Commands.literal("quest").executes(c -> toast("marks_in", "minecraft:book", "Quest reward", "+250 M")))
                 .then(Commands.literal("boss").executes(c -> toast("marks_in", "minecraft:nether_star", "Weekly boss payout", "+1,200 M")))
