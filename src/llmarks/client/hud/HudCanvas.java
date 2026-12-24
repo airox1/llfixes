@@ -24,6 +24,11 @@ public interface HudCanvas {
         return item(id, count, x, y);
     }
 
+    // An item from its full data (SNBT text, as stalls send it, so enchanted or named items draw right); falls back to the id.
+    default boolean stack(String snbt, String id, int count, float x, float y, int size) {
+        return item(id, count, x, y, size);
+    }
+
     // An item icon at a fraction of its size (the Builder brick badge draws Minecraft's bricks at half size).
     default boolean itemScaled(String id, float x, float y, float scale) {
         return item(id, 1, x, y);

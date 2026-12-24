@@ -424,6 +424,7 @@ public final class HudPreview {
         else if (sc.equals("trade4")) trade4(out, Path.of(args[4]), Path.of(args[5]));
         else if (sc.equals("trade5")) trade5(out, Path.of(args[4]), Path.of(args[5]));
         else if (sc.equals("bank1")) bank1(out);
+        else if (sc.equals("stall")) stall(out);
         else if (sc.equals("bank2")) bank2(out);
         else if (sc.equals("items")) items(out, args[4].split(","));
         else if (sc.equals("trade2")) trade2(out, Path.of(args[4]), Path.of(args[5]), mc);
@@ -616,6 +617,58 @@ public final class HudPreview {
             int mx = Integer.parseInt(shots[k][2]), my = Integer.parseInt(shots[k][3]);
             v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 0);
             ImageIO.write(img, "png", out.resolve("t" + k + ".png").toFile());
+        }
+    }
+
+    // Market stalls (Trade part 6): buyer, owner, setup, Add a trade steps 1 to 3, close confirm; models as zz_marks_ui_stall.js sends.
+    static void stall(Path out) throws Exception {
+        String gold = "'give':{'id':'minecraft:gold_ingot','n':16,'stack':'','name':'Gold Ingot'}";
+        String iron = "'give':{'id':'minecraft:iron_ingot','n':32,'stack':'','name':'Iron Ingot'}";
+        String em2 = "'price':{'kind':'item','id':'minecraft:emerald','n':2,'stack':'','name':'Emerald'}";
+        String m12 = "'price':{'kind':'marks','n':12,'text':'12'}";
+        String buyer = "{'v':1,'screen':'stall','view':'buyer','title':'Airo~s stall','owner':'Airo','tag':{'state':'open','label':'Open'},'balance':1250,'undo':null,"
+                + "'trades':[{'i':0," + gold + "," + em2 + ",'stock':5,'soldOut':false,'stockText':'5'},{'i':1," + iron + "," + m12 + ",'stock':0,'soldOut':true,'stockText':'0'}],'selected':0,"
+                + "'panel':{'i':0,'title':'Gold Ingot'," + gold + ",'qty':4,'max':5,'tradesLeft':5,'lines':[{'label':'Per trade','value':'2','icon':'minecraft:emerald'},{'label':'Trades left','value':'5'}],'total':{'kind':'item','id':'minecraft:emerald','stack':'','n':8},'have':30,'button':'buy','note':''},"
+                + "'buttons':[{'id':'buy','label':'Buy','state':'ok'},{'id':'undo','label':'Undo','state':'disabled'},{'id':'close','label':'Close','state':'ok'}]}";
+        String owner = "{'v':1,'screen':'stall','view':'owner','title':'Your stall','tag':{'state':'open','label':'Open'},'balance':1250,'canAdd':true,"
+                + "'trades':[{'i':0," + gold + "," + em2 + ",'stock':5,'soldOut':false,'stockText':'5 left'},{'i':1," + iron + "," + m12 + ",'stock':0,'soldOut':true,'stockText':'0 left'}],'selected':0,"
+                + "'ledger':{'earned':342,'earnedText':'342','toCollect':[{'id':'minecraft:emerald','n':12,'stack':'','name':'Emerald'}],'toCollectCount':12,'rent':{'free':true,'text':'First stall free','due':0,'tip':'A second stall pays 500 M/week.'},'tip':'Marks sales pay 5% tax.'},"
+                + "'panel':{'i':0,'mode':'restock','title':'Restock'," + gold + ",'qty':3,'max':6,'lines':[{'label':'Per trade','value':'16'},{'label':'Takes','value':'48','icon':'minecraft:gold_ingot'}],'button':'restock','note':'','remove':true},"
+                + "'buttons':[{'id':'restock','label':'Restock','state':'ok'},{'id':'remove','label':'Remove trade','state':'ok'},{'id':'add','label':'Add a trade','state':'ok'},{'id':'collect','label':'Collect','state':'ok'},{'id':'close_stall','label':'Close stall','state':'ok'},{'id':'close','label':'Close','state':'ok'}]}";
+        String setup = "{'v':1,'screen':'stall','view':'setup','title':'New stall','balance':1250,'canAdd':true,"
+                + "'trades':[{'i':0," + gold + "," + em2 + ",'stock':5,'soldOut':false,'stockText':'5 trades'},{'i':1," + iron + "," + m12 + ",'stock':3,'soldOut':false,'stockText':'3 trades'}],'selected':0,"
+                + "'info':{'ready':2,'readyText':'2 trades ready','lines':['Stock comes from your inventory','First stall free']},"
+                + "'panel':{'i':0,'mode':'stock','title':'Stock'," + gold + ",'qty':5,'max':6,'lines':[{'label':'Price','value':'2','icon':'minecraft:emerald'},{'label':'Takes','value':'80','icon':'minecraft:gold_ingot'}],'button':'open_stall','remove':true,'note':''},"
+                + "'buttons':[{'id':'open_stall','label':'Open stall','state':'ok'},{'id':'add','label':'Add a trade','state':'ok'},{'id':'remove','label':'Remove trade','state':'ok'},{'id':'close','label':'Close','state':'ok'}]}";
+        String inv = "[{'g':0,'id':'minecraft:gold_ingot','n':96,'stack':'G','name':'Gold Ingot','max':64},{'g':1,'id':'minecraft:iron_ingot','n':64,'stack':'I','name':'Iron Ingot','max':64},{'g':2,'id':'minecraft:diamond','n':12,'stack':'D','name':'Diamond','max':64},{'g':3,'id':'minecraft:emerald','n':30,'stack':'E','name':'Emerald','max':64},{'g':4,'id':'minecraft:apple','n':8,'stack':'A','name':'Apple','max':64},{'g':5,'id':'minecraft:bread','n':20,'stack':'B','name':'Bread','max':64},{'g':6,'id':'minecraft:barrel','n':4,'stack':'R','name':'Barrel','max':64},{'g':7,'id':'minecraft:iron_sword','n':1,'stack':'S','name':'Iron Sword','max':1},{'g':8,'id':'minecraft:potion','n':2,'stack':'P','name':'Potion','max':1}]";
+        String btnsAdd = "'buttons':[{'id':'next','label':'Next','state':'ok'},{'id':'add_done','label':'Add trade','state':'disabled'},{'id':'back','label':'Back','state':'ok'},{'id':'add_cancel','label':'Cancel','state':'ok'}]";
+        String addG = "'give':{'id':'minecraft:gold_ingot','n':16,'stack':'G','name':'Gold Ingot'}";
+        String add1 = "{'v':1,'screen':'stall','view':'add','title':'Add a trade','balance':1250,'step':1,'steps':[{'n':1,'id':'sell','label':'Sell','state':'on'},{'n':2,'id':'price','label':'Price','state':'ok'},{'n':3,'id':'stock','label':'Stock','state':'locked'}],"
+                + "'grid':" + inv + ",'selectedStack':'G','panel':{'title':'What to sell'," + addG + ",'qty':16,'max':64,'lines':[{'label':'You have','value':'96'},{'label':'Max trades','value':'6'}],'button':'next'}," + btnsAdd + "}";
+        String kinds = "'priceKinds':[{'id':'marks','label':'Marks','state':'ok','note':''},{'id':'item','label':'Item','state':'ok'}]";
+        String add2m = "{'v':1,'screen':'stall','view':'add','title':'Add a trade','balance':1250,'step':2,'steps':[{'n':1,'id':'sell','label':'Sell','state':'done'},{'n':2,'id':'price','label':'Price','state':'on'},{'n':3,'id':'stock','label':'Stock','state':'ok'}]," + kinds + ",'priceKind':'marks'," + addG + ","
+                + "'grid':" + inv.replace("'max'", "'dim':true,'max'") + ",'panel':{'title':'Gold Ingot'," + addG + ",'qty':12,'max':1000000,'unit':'marks','lines':[{'label':'They pay','value':'12','icon':'marks'},{'label':'You get','value':'11','icon':'marks'}],'tip':'Marks sales pay 5% tax.','button':'next'}," + btnsAdd + "}";
+        String want = "[{'id':'minecraft:gold_ingot','n':1,'stack':'g','name':'Gold Ingot'},{'id':'minecraft:iron_ingot','n':1,'stack':'i','name':'Iron Ingot'},{'id':'minecraft:diamond','n':1,'stack':'d','name':'Diamond'},{'id':'minecraft:emerald','n':1,'stack':'e','name':'Emerald','max':64},{'id':'minecraft:apple','n':1,'stack':'a','name':'Apple'},{'id':'minecraft:bread','n':1,'stack':'b','name':'Bread'},{'id':'minecraft:barrel','n':1,'stack':'r','name':'Barrel'},{'id':'minecraft:iron_sword','n':1,'stack':'s','name':'Iron Sword'},{'id':'minecraft:potion','n':1,'stack':'p','name':'Potion'}]";
+        String add2i = "{'v':1,'screen':'stall','view':'add','title':'Add a trade','balance':1250,'step':2,'steps':[{'n':1,'id':'sell','label':'Sell','state':'done'},{'n':2,'id':'price','label':'Price','state':'on'},{'n':3,'id':'stock','label':'Stock','state':'ok'}]," + kinds + ",'priceKind':'item'," + addG + ",'search':'',"
+                + "'grid':" + want + ",'selectedStack':'e','panel':{'title':'Gold Ingot'," + addG + ",'qty':2,'max':64,'unit':'item','unitItem':{'id':'minecraft:emerald','stack':'e','name':'Emerald'},'lines':[{'label':'They pay','value':'2','icon':'minecraft:emerald'}],'button':'next'}," + btnsAdd + "}";
+        String add3 = "{'v':1,'screen':'stall','view':'add','title':'Add a trade','balance':1250,'step':3,'steps':[{'n':1,'id':'sell','label':'Sell','state':'done'},{'n':2,'id':'price','label':'Price','state':'done'},{'n':3,'id':'stock','label':'Stock','state':'on'}],"
+                + "'grid':" + inv + ",'selectedStack':'G','panel':{'title':'Stock'," + addG + ",'qty':5,'max':6,'lines':[{'label':'Takes','value':'80','icon':'minecraft:gold_ingot'},{'label':'Max trades','value':'6'}],'button':'add_done'},"
+                + btnsAdd.replace("{'id':'next','label':'Next','state':'ok'},{'id':'add_done','label':'Add trade','state':'disabled'}", "{'id':'next','label':'Next','state':'disabled'},{'id':'add_done','label':'Add trade','state':'ok'}") + "}";
+        com.google.gson.JsonObject conf = J(owner);
+        conf.add("confirm", J("{'kind':'close_stall','token':'c1','title':'Close your stall?','text':'Everything in it comes back to you.','confirm':'Close stall','cancel':'Keep it open'}"));
+        Object[][] shots = {{J(buyer), -1, -1}, {J(owner), -1, -1}, {J(setup), -1, -1}, {J(add1), -1, -1}, {J(add2m), -1, -1}, {J(add2i), -1, -1}, {J(add3), -1, -1}, {conf, -1, -1}, {J(owner), 100, 140}, {J(buyer), 60, 80}};
+        for (int k = 0; k < shots.length; k++) {
+            int scale = 2, W = 360, H = 250;
+            llmarks.client.ui.StallView v = new llmarks.client.ui.StallView(layout("trade"), (a, f) -> {}, STAND_IN);
+            v.setModel((com.google.gson.JsonObject) shots[k][0]);
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+            int ox = (W - 340) / 2, oy = (H - 233) / 2, mx = (Integer) shots[k][1], my = (Integer) shots[k][2];
+            v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 0);
+            c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+            v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 700);
+            ImageIO.write(img, "png", out.resolve("s" + k + ".png").toFile());
         }
     }
 

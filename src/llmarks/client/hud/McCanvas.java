@@ -135,6 +135,39 @@ public final class McCanvas implements HudCanvas {
         return ok;
     }
 
+    private static final Map<String, net.minecraft.world.item.ItemStack> STACKS = new java.util.LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, net.minecraft.world.item.ItemStack> e) {
+            return size() > 256;
+        }
+    };
+
+    @Override
+    public boolean stack(String snbt, String id, int count, float x, float y, int size) {
+        if (snbt == null || snbt.isEmpty()) return item(id, count, x, y, size);
+        net.minecraft.world.item.ItemStack st = STACKS.get(snbt);
+        if (st == null) {
+            try {
+                Minecraft mc = Minecraft.getInstance();
+                st = mc.level == null ? net.minecraft.world.item.ItemStack.EMPTY
+                        : net.minecraft.world.item.ItemStack.parseOptional(mc.level.registryAccess(), net.minecraft.nbt.TagParser.parseTag(snbt));
+            } catch (Exception e) {
+                st = net.minecraft.world.item.ItemStack.EMPTY;
+            }
+            STACKS.put(snbt, st);
+        }
+        if (st.isEmpty()) return item(id, count, x, y, size);
+        net.minecraft.world.item.ItemStack draw = st.copyWithCount(Math.max(1, count));
+        g.pose().pushPose();
+        g.pose().translate(snap(x), snap(y), 0);
+        if (size > 1) g.pose().scale(size, size, 1f);
+        g.renderFakeItem(draw, 0, 0);
+        if (count > 1) g.renderItemDecorations(font, draw, 0, 0, Anim.commas(count));
+        else g.renderItemDecorations(font, draw, 0, 0, "");
+        g.pose().popPose();
+        return true;
+    }
+
     @Override
     public boolean item(String id, int count, float x, float y, int size) {
         if (size <= 1) return item(id, count, x, y);

@@ -25,7 +25,7 @@ public final class TradeScreen extends MarksScreen {
     public TradeScreen() {
         super(ID, Component.literal("Marks Exchange"));
         view = new TradeView(layout(), this::act, McItemInfo.INSTANCE);
-        for (String list : new String[]{"sell", "buy"}) {
+        for (String list : new String[]{"sell", "buy", "builder"}) {
             JsonObject cat = MarksClient.CATALOGS.get(ID + "/" + list);
             if (cat != null) view.setCatalog(list, cat);
         }

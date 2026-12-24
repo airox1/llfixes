@@ -1311,5 +1311,12 @@
   "version": "trade-handoff-v3 (Dec 23, 2026)",
   "screen": "340x233",
   "note": "v19 set + every Dec 22-23 part. Older notice_info (gold coin) is replaced by the grey info strip."
+ },
+ "switch_slide_item": {
+  "x": 223,
+  "y": 50,
+  "w": 97,
+  "h": 24,
+  "note": "Stall Add a trade, step 2: the price switch with Item chosen (switch_slide_07 recoloured green, Dec 24)."
  }
 }

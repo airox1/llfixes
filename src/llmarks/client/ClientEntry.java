@@ -19,6 +19,7 @@ public final class ClientEntry {
         // The Marks Exchange and the Bank (his word Dec 24: on in the test build, no Java flag needed).
         ScreenRegistry.register(TradeScreen.ID, TradeScreen.MODEL_VERSION, TradeScreen::new);
         ScreenRegistry.register(BankScreen.ID, BankScreen.MODEL_VERSION, BankScreen::new);
+        ScreenRegistry.register(StallScreen.ID, StallScreen.MODEL_VERSION, StallScreen::new);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingIn);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingOut);
     }

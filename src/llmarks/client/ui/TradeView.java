@@ -9,7 +9,7 @@ import llmarks.client.hud.HudCanvas;
 // The Marks Exchange (Trade handoff v3). Draws the model the server sends and turns clicks into actions; it never
 // works out a price or a balance itself. Plain Java: the game wraps it in TradeScreen, the preview tool draws it off-screen.
 // Step 1: the static screen (background, tabs, switch, title, balance, buttons, search bar, scrollbar, empty panel).
-public final class TradeView {
+public class TradeView {
     public static final int W = 340, H = 233;
 
     // Colours from layout.json / mod-notes
