@@ -41,4 +41,16 @@ public interface HudCanvas {
     void clip(int x0, int y0, int x1, int y1);
 
     void endClip();
+
+    // A solid rectangle in GUI pixels (snapped).
+    default void fill(float x, float y, int w, int h, int argb) {
+        beginPixels(x, y);
+        for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) pixel(i, j, argb);
+        endPixels();
+    }
+
+    // Draw above items until endLayer (items sit at z 150+, so tooltips need a higher layer).
+    default void layer(int z) {}
+
+    default void endLayer() {}
 }

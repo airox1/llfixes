@@ -81,7 +81,7 @@ public final class McCanvas implements HudCanvas {
         g.pose().translate(snap(x), snap(y), 0);
         net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(item, Math.max(1, count));
         g.renderFakeItem(stack, 0, 0);
-        if (count > 1) g.renderItemDecorations(font, stack, 0, 0);
+        if (count > 1) g.renderItemDecorations(font, stack, 0, 0, Anim.commas(count)); // 1,284 (his comma rule)
         g.pose().popPose();
         return true;
     }
@@ -152,5 +152,24 @@ public final class McCanvas implements HudCanvas {
     @Override
     public void endClip() {
         g.disableScissor();
+    }
+
+    @Override
+    public void fill(float x, float y, int w, int h, int argb) {
+        g.pose().pushPose();
+        g.pose().translate(snap(x), snap(y), 0);
+        g.fill(0, 0, w, h, argb);
+        g.pose().popPose();
+    }
+
+    @Override
+    public void layer(int z) {
+        g.pose().pushPose();
+        g.pose().translate(0, 0, z);
+    }
+
+    @Override
+    public void endLayer() {
+        g.pose().popPose();
     }
 }

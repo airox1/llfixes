@@ -172,9 +172,57 @@ public final class HudPreview {
                 return true;
             }
             BufferedImage im = img(p);
-            blit(im, snap(x), snap(y), 0, 0, 16, 16, 1, 1, 0xFFFFFF);
-            if (count > 1) { String n2 = Integer.toString(count); text(n2, snap(x) + 17 - width(n2), snap(y) + 9, 0xFFFFFFFF); }
+            if (p.toString().contains("/block/") && !p.toString().endsWith("_front.png") && opaque(im)) cube(n, im, snap(x), snap(y));
+            else blit(im, snap(x), snap(y), 0, 0, 16, 16, 1, 1, 0xFFFFFF);
+            if (count > 1) { String n2 = llmarks.client.hud.Anim.commas(count); text(n2, snap(x) + 17 - width(n2), snap(y) + 9, 0xFFFFFFFF); }
             return true;
+        }
+
+        static boolean opaque(BufferedImage im) {
+            for (int j = 0; j < Math.min(16, im.getHeight()); j++)
+                for (int i = 0; i < Math.min(16, im.getWidth()); i++) if ((im.getRGB(i, j) >>> 24) < 255) return false;
+            return true;
+        }
+
+        // A full block as Minecraft's GUI draws it (isometric cube, top light, left 80%, right 60%). Preview only:
+        // in the game MC's item renderer draws the real model.
+        void cube(String n, BufferedImage side, float x, float y) {
+            Path tp = mc.resolve("assets/minecraft/textures/block/" + n + "_top.png");
+            Path sp = mc.resolve("assets/minecraft/textures/block/" + n + "_side.png");
+            BufferedImage top = Files.exists(tp) ? img(tp) : side;
+            if (Files.exists(sp)) side = img(sp);
+            double[] T = {8, 0.9}, Lf = {1.05, 4.75}, R = {14.95, 4.75}, C = {8, 8.6}, BL = {1.05, 11.55}, BR = {14.95, 11.55}, BC = {8, 15.4};
+            for (int py = 0; py < 16 * s; py++)
+                for (int px = 0; px < 16 * s; px++) {
+                    double gx = (px + 0.5) / s, gy = (py + 0.5) / s;
+                    double[] uv;
+                    int rgb = -1; float shade = 1f;
+                    if ((uv = inv(gx, gy, T, R, Lf)) != null) { rgb = texel(top, uv[0], uv[1]); }
+                    else if ((uv = inv(gx, gy, Lf, C, BL)) != null) { rgb = texel(side, uv[0], uv[1]); shade = 0.8f; }
+                    else if ((uv = inv(gx, gy, C, R, BC)) != null) { rgb = texel(side, uv[0], uv[1]); shade = 0.6f; }
+                    if (rgb == -1) continue;
+                    g.setColor(new Color(Math.round(((rgb >> 16) & 255) * shade), Math.round(((rgb >> 8) & 255) * shade), Math.round((rgb & 255) * shade)));
+                    g.fillRect(Math.round(x * s) + px, Math.round(y * s) + py, 1, 1);
+                }
+        }
+
+        static int texel(BufferedImage im, double u, double v) {
+            return im.getRGB(Math.min(15, (int) (u * 16)), Math.min(15, (int) (v * 16))) & 0xFFFFFF;
+        }
+
+        // Point in the parallelogram o + u*(a-o) + v*(b-o)? Returns {u, v} or null.
+        static double[] inv(double x, double y, double[] o, double[] a, double[] b) {
+            double ax = a[0] - o[0], ay = a[1] - o[1], bx = b[0] - o[0], by = b[1] - o[1];
+            double det = ax * by - ay * bx, dx = x - o[0], dy = y - o[1];
+            double u = (dx * by - dy * bx) / det, v = (ax * dy - ay * dx) / det;
+            return u >= 0 && u < 1 && v >= 0 && v < 1 ? new double[]{u, v} : null;
+        }
+
+        public void fill(float x, float y, int w, int h, int argb) {
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (argb >>> 24) / 255f));
+            g.setColor(new Color(argb & 0xFFFFFF));
+            g.fillRect(Math.round(snap(x) * s), Math.round(snap(y) * s), w * s, h * s);
+            g.setComposite(AlphaComposite.SrcOver);
         }
 
         public void vanillaSprite(String path, float x, float y, int w, int h) {
@@ -255,6 +303,7 @@ public final class HudPreview {
         else if (sc.equals("bounty")) bounty(out);
         else if (sc.equals("toasts")) toasts(out);
         else if (sc.equals("trade1")) trade1(out, Path.of(args[4]));
+        else if (sc.equals("trade2")) trade2(out, Path.of(args[4]), Path.of(args[5]), mc);
     }
 
     // Gain +64, loss -250, then two close gains (+25, +10) that add up and grow the number from 9,990 to 10,025.
@@ -431,7 +480,7 @@ public final class HudPreview {
                 }
                 m.add("sideTabs", st);
             }
-            llmarks.client.ui.TradeView v = new llmarks.client.ui.TradeView(layout("trade"), (a, f) -> {});
+            llmarks.client.ui.TradeView v = new llmarks.client.ui.TradeView(layout("trade"), (a, f) -> {}, STAND_IN);
             v.setModel(m);
             v.setOpenTab(shots[k][4]);
             BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
@@ -441,6 +490,88 @@ public final class HudPreview {
             int mx = Integer.parseInt(shots[k][2]), my = Integer.parseInt(shots[k][3]);
             v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 0);
             ImageIO.write(img, "png", out.resolve("t" + k + ".png").toFile());
+        }
+    }
+
+    // Preview stand-in for the game's item names (title-cased ids) and mods (the namespace).
+    static final llmarks.client.ui.ItemInfo STAND_IN = new llmarks.client.ui.ItemInfo() {
+        public boolean exists(String id) { return true; }
+        public String name(String id) {
+            StringBuilder b = new StringBuilder();
+            for (String w : id.substring(id.indexOf(':') + 1).split("_")) if (!w.isEmpty()) b.append(b.length() > 0 ? " " : "").append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+            return b.toString();
+        }
+        public String mod(String id) { return id.substring(0, id.indexOf(':')); }
+        public java.util.List<String> tooltip(String id) { return java.util.List.of(name(id)); }
+        public boolean tagMatches(String id, String t) { return id.contains(t); }
+        public int maxStack(String id) { return 64; }
+    };
+
+    // Step 2: the grid with a real catalog (padded with vanilla items so it scrolls), hover tooltip, sort, search.
+    static void trade2(Path out, Path openSample, Path catSample, Path mcRoot) throws Exception {
+        com.google.gson.JsonObject model = json(openSample).getAsJsonObject("model");
+        com.google.gson.JsonObject cat = json(catSample);
+        com.google.gson.JsonArray rows = cat.getAsJsonArray("rows");
+        String[] extra = {"iron_ingot", "gold_ingot", "copper_ingot", "diamond", "emerald", "coal", "redstone", "lapis_lazuli", "quartz", "netherite_scrap",
+                "raw_iron", "raw_gold", "raw_copper", "wheat", "carrot", "potato", "beetroot", "apple", "melon_slice", "pumpkin_pie", "bread", "cooked_beef",
+                "bone", "string", "spider_eye", "gunpowder", "rotten_flesh", "ender_pearl", "blaze_rod", "slime_ball", "leather", "feather", "arrow",
+                "oak_log", "spruce_log", "birch_log", "cobblestone", "stone", "bricks", "sand", "gravel", "glass", "oak_planks", "deepslate", "tuff",
+                "dirt", "clay_ball", "flint", "sugar_cane", "cactus", "kelp", "bamboo", "honeycomb", "ink_sac", "glow_ink_sac", "prismarine_shard",
+                "nautilus_shell", "phantom_membrane", "ghast_tear", "magma_cream", "nether_wart", "glowstone_dust", "obsidian", "terracotta",
+                "white_wool", "red_wool", "egg", "sweet_berries", "cocoa_beans", "pumpkin", "melon", "hay_block", "iron_block", "gold_block",
+                "diamond_block", "coal_block", "bookshelf", "crafting_table", "chiseled_stone_bricks", "mossy_cobblestone", "netherrack", "soul_sand",
+                "end_stone", "purpur_block", "blackstone", "basalt_side", "calcite", "amethyst_block", "copper_block", "mud_bricks", "packed_mud"};
+        double[] px = {1, 3, 0.5, 40, 8, 0.25, 0.1, 0.2, 0.25, 12};
+        for (int i = 0; i < extra.length; i++) {
+            com.google.gson.JsonArray r = new com.google.gson.JsonArray();
+            r.add("minecraft:" + extra[i]); r.add(px[i % px.length]); r.add(i % 6); r.add(i % 5 == 0 ? 32 : 0);
+            rows.add(r);
+        }
+        com.google.gson.JsonObject own = new com.google.gson.JsonObject();
+        own.addProperty("minecraft:iron_ingot", 20); own.addProperty("minecraft:wheat", 64); own.addProperty("minecraft:diamond", 3);
+        own.addProperty("minecraft:cobblestone", 1284); own.addProperty("minecraft:oak_log", 48); own.addProperty("minecraft:bone", 7);
+        own.addProperty("minecraft:bricks", 1);
+        com.google.gson.JsonObject lim = new com.google.gson.JsonObject(); lim.addProperty("minecraft:iron_ingot", 12);
+        com.google.gson.JsonArray favs = new com.google.gson.JsonArray(); favs.add("minecraft:diamond");
+        com.google.gson.JsonObject states = new com.google.gson.JsonObject();
+        com.google.gson.JsonObject fl = new com.google.gson.JsonObject(); fl.addProperty("state", "fav_locked"); fl.addProperty("note", "Favourite: kept out of Sell all"); states.add("minecraft:diamond", fl);
+        // shots: mode, scale, mouse x, mouse y (screen-relative to the 340x233 origin), tab, search, sort, scroll
+        Object[][] shots = {
+                {"sell", 2, 50, 82, "side:all", "", "az", 0},
+                {"sell", 2, 300, 200, "side:all", "", "az", 0},
+                {"buy", 2, 104, 118, "side:all", "", "cheap", 0},
+                {"buy", 3, 50, 82, "top:blocks", "", "az", 0},
+                {"sell", 2, -1, -1, "side:all", "zzz", "az", 0},
+                {"buy", 2, 78, 35, "side:all", "", "pricey", 2},
+                {"sell", 2, 20, 160, "side:favs", "", "az", 0},
+        };
+        for (int k = 0; k < shots.length; k++) {
+            int scale = (Integer) shots[k][1];
+            int W = 360, H = 250;
+            com.google.gson.JsonObject m = model.deepCopy();
+            m.addProperty("mode", (String) shots[k][0]);
+            m.add("own", own); m.add("limits", lim); m.add("favs", favs); m.add("states", states);
+            if (shots[k][0].equals("buy")) {
+                com.google.gson.JsonArray st = new com.google.gson.JsonArray();
+                for (String[] t : new String[][]{{"all", "minecraft:chest", "All"}, {"favs", "minecraft:nether_star", "Favourites"}, {"weekly", "minecraft:clock", "Weekly stock"}, {"builder", "minecraft:bricks", "Builder"}}) {
+                    com.google.gson.JsonObject o = new com.google.gson.JsonObject(); o.addProperty("id", t[0]); o.addProperty("icon", t[1]); o.addProperty("label", t[2]); st.add(o);
+                }
+                m.add("sideTabs", st);
+                com.google.gson.JsonObject c2 = new com.google.gson.JsonObject(); c2.addProperty("list", "buy"); m.add("catalog", c2);
+            }
+            llmarks.client.ui.TradeView v = new llmarks.client.ui.TradeView(layout("trade"), (a, f) -> {}, STAND_IN);
+            v.setCatalog("sell", cat);
+            v.setCatalog("buy", cat);
+            v.setModel(m);
+            v.setOpenTab((String) shots[k][4]);
+            v.previewState((String) shots[k][5], (String) shots[k][6], (Integer) shots[k][7]);
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+            int ox = (W - 340) / 2, oy = (H - 233) / 2;
+            int mx = (Integer) shots[k][2], my = (Integer) shots[k][3];
+            v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 0);
+            ImageIO.write(img, "png", out.resolve("g" + k + ".png").toFile());
         }
     }
 
