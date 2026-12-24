@@ -1,12 +1,45 @@
-# Live and Let Fixes
+Live and Let Fixes (llfixes)
+============================
 
-A handful of small fixes we needed for our modpack, Live and Let (NeoForge 1.21.1). Made by the Live and Let SMP team.
+Live and Let Fixes is the companion mod for the Live and Let modpack, made by the
+Live and Let SMP team. It holds the small fixes and pack-specific features that the
+modpack needs and that no other mod provides.
 
-What it does:
-- JEI's "+" button works in AE2 terminals. In the ME Crafting Terminal it fills the grid (Ctrl+click also queues anything missing for autocrafting). In the Pattern Encoding Terminal it writes crafting and processing patterns. Only kicks in when JEI and AE2 are both installed.
-- Fixes the Soul Elytra boost when you wear the elytra in the Elytra Slot (Elytra Slot 9 and Deeper and Darker 1.4 didn't agree on a config value).
-- Copies your Xaero map and waypoints over from our old server address, once. It doesn't delete anything.
+It is built for the Live and Let modpack and is installed with it. Players do not
+need to download it from this repository.
 
-Install it on both the client and the server.
 
-Built against NeoForge 21.1 / MC 1.21.1. MIT licensed, use it however you want.
+What it is for
+--------------
+
+- Compatibility fixes between mods in the pack, where two mods don't work together
+  as shipped.
+- Quality of life changes that make the pack's mods work better together.
+- Features made only for the Live and Let SMP server and modpack.
+
+What each release changes is listed on the mod's Modrinth and CurseForge pages.
+
+
+Details
+-------
+
+Mod ID:      llfixes
+Loader:      NeoForge
+Game:        Minecraft Java Edition, the same version as the Live and Let modpack
+Side:        Client and server. Install it on both.
+Requires:    Other mods from the Live and Let modpack. It will not load on its own.
+Authors:     Live and Let SMP
+License:     MIT (see LICENSE)
+
+
+For modpack and platform admins
+-------------------------------
+
+- This repository is the official source for Live and Let Fixes.
+- Release jars are published on Modrinth and CurseForge by the Live and Let SMP team.
+- The mod collects no data and makes no internet connections of its own.
+- It does not download or run anything from the internet.
+- Any file changes it makes on a player's computer stay inside the game folder, and
+  it never deletes player data.
+
+Questions or reports go to the Live and Let SMP team through the modpack's pages.
