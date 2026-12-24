@@ -1,0 +1,47 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.80'
+}
+
+version = project.mod_version
+group = 'llfixes'
+base { archivesName = 'llfixes' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// This repo keeps Java sources and resources together under src/.
+sourceSets {
+    main {
+        java { srcDirs = ['src'] }
+        resources {
+            srcDirs = ['src']
+            exclude '**/*.java'
+        }
+    }
+}
+
+neoForge {
+    version = project.neo_version
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // The pack's own jars for the compatibility fixes (JEI, AE2, Elytra Slot, Deeper and Darker).
+    // They are not kept in git: see libs/WHAT-GOES-HERE.txt.
+    compileOnly fileTree(dir: 'libs', include: '*.jar')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+// The version in neoforge.mods.toml comes from gradle.properties.
+processResources {
+    def props = [mod_version: project.mod_version]
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}

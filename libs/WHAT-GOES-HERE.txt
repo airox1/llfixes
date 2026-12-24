@@ -1,0 +1,13 @@
+Jars needed to build llfixes (compile only, never shipped inside llfixes)
+=========================================================================
+
+Put the pack's own copies of these mods in this folder before building.
+They are not kept in git. Use exactly the versions the Live and Let pack runs:
+
+  appliedenergistics2-19.2.20.jar
+  jei-1.21.1-neoforge-19.64.0.455.jar
+  elytraslot-neoforge-9.0.2+1.21.1.jar
+  deeperdarker-neoforge-1.21.1-1.4.1.jar
+
+Then build with:  gradle build
+The jar lands in build/libs/.
