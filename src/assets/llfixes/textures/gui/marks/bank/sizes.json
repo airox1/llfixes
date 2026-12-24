@@ -1,0 +1,974 @@
+{
+"background": [
+360,
+292
+],
+"badge_in": [
+9,
+9
+],
+"badge_out": [
+9,
+9
+],
+"btn_deposit_all_disabled": [
+94,
+19
+],
+"btn_deposit_all_hover": [
+94,
+19
+],
+"btn_deposit_all_normal": [
+94,
+19
+],
+"btn_deposit_all_pressed": [
+94,
+19
+],
+"btn_note_deposit_disabled": [
+42,
+13
+],
+"btn_note_deposit_hover": [
+42,
+13
+],
+"btn_note_deposit_normal": [
+42,
+13
+],
+"btn_note_deposit_pressed": [
+42,
+13
+],
+"btn_notes_minus_disabled": [
+17,
+17
+],
+"btn_notes_minus_hover": [
+17,
+17
+],
+"btn_notes_minus_normal": [
+17,
+17
+],
+"btn_notes_minus_pressed": [
+17,
+17
+],
+"btn_notes_plus_disabled": [
+17,
+17
+],
+"btn_notes_plus_hover": [
+17,
+17
+],
+"btn_notes_plus_normal": [
+17,
+17
+],
+"btn_notes_plus_pressed": [
+17,
+17
+],
+"btn_notes_quick_100_disabled": [
+23,
+14
+],
+"btn_notes_quick_100_hover": [
+23,
+14
+],
+"btn_notes_quick_100_normal": [
+23,
+14
+],
+"btn_notes_quick_100_pressed": [
+23,
+14
+],
+"btn_notes_quick_10_disabled": [
+23,
+14
+],
+"btn_notes_quick_10_hover": [
+23,
+14
+],
+"btn_notes_quick_10_normal": [
+23,
+14
+],
+"btn_notes_quick_10_pressed": [
+23,
+14
+],
+"btn_notes_quick_1k_disabled": [
+23,
+14
+],
+"btn_notes_quick_1k_hover": [
+23,
+14
+],
+"btn_notes_quick_1k_normal": [
+23,
+14
+],
+"btn_notes_quick_1k_pressed": [
+23,
+14
+],
+"btn_notes_quick_all_disabled": [
+23,
+14
+],
+"btn_notes_quick_all_hover": [
+23,
+14
+],
+"btn_notes_quick_all_normal": [
+23,
+14
+],
+"btn_notes_quick_all_pressed": [
+23,
+14
+],
+"btn_overview_active": [
+17,
+17
+],
+"btn_overview_hover": [
+17,
+17
+],
+"btn_overview_normal": [
+17,
+17
+],
+"btn_overview_pressed": [
+17,
+17
+],
+"btn_page_next_disabled": [
+14,
+12
+],
+"btn_page_next_hover": [
+14,
+12
+],
+"btn_page_next_normal": [
+14,
+12
+],
+"btn_page_next_pressed": [
+14,
+12
+],
+"btn_page_prev_disabled": [
+14,
+12
+],
+"btn_page_prev_hover": [
+14,
+12
+],
+"btn_page_prev_normal": [
+14,
+12
+],
+"btn_page_prev_pressed": [
+14,
+12
+],
+"btn_pay_minus_disabled": [
+17,
+17
+],
+"btn_pay_minus_hover": [
+17,
+17
+],
+"btn_pay_minus_normal": [
+17,
+17
+],
+"btn_pay_minus_pressed": [
+17,
+17
+],
+"btn_pay_plus_disabled": [
+17,
+17
+],
+"btn_pay_plus_hover": [
+17,
+17
+],
+"btn_pay_plus_normal": [
+17,
+17
+],
+"btn_pay_plus_pressed": [
+17,
+17
+],
+"btn_pay_quick_100_disabled": [
+23,
+14
+],
+"btn_pay_quick_100_hover": [
+23,
+14
+],
+"btn_pay_quick_100_normal": [
+23,
+14
+],
+"btn_pay_quick_100_pressed": [
+23,
+14
+],
+"btn_pay_quick_10_disabled": [
+23,
+14
+],
+"btn_pay_quick_10_hover": [
+23,
+14
+],
+"btn_pay_quick_10_normal": [
+23,
+14
+],
+"btn_pay_quick_10_pressed": [
+23,
+14
+],
+"btn_pay_quick_1k_disabled": [
+23,
+14
+],
+"btn_pay_quick_1k_hover": [
+23,
+14
+],
+"btn_pay_quick_1k_normal": [
+23,
+14
+],
+"btn_pay_quick_1k_pressed": [
+23,
+14
+],
+"btn_pay_quick_all_disabled": [
+23,
+14
+],
+"btn_pay_quick_all_hover": [
+23,
+14
+],
+"btn_pay_quick_all_normal": [
+23,
+14
+],
+"btn_pay_quick_all_pressed": [
+23,
+14
+],
+"btn_send_disabled": [
+94,
+19
+],
+"btn_send_hover": [
+94,
+19
+],
+"btn_send_normal": [
+94,
+19
+],
+"btn_send_pressed": [
+94,
+19
+],
+"btn_withdraw_disabled": [
+94,
+19
+],
+"btn_withdraw_hover": [
+94,
+19
+],
+"btn_withdraw_normal": [
+94,
+19
+],
+"btn_withdraw_pressed": [
+94,
+19
+],
+"dlg_amount_cancel_disabled": [
+71,
+20
+],
+"dlg_amount_cancel_hover": [
+71,
+20
+],
+"dlg_amount_cancel_normal": [
+71,
+20
+],
+"dlg_amount_cancel_pressed": [
+71,
+20
+],
+"dlg_amount_focus": [
+94,
+18
+],
+"dlg_amount_minus_disabled": [
+17,
+17
+],
+"dlg_amount_minus_hover": [
+17,
+17
+],
+"dlg_amount_minus_normal": [
+17,
+17
+],
+"dlg_amount_minus_pressed": [
+17,
+17
+],
+"dlg_amount_ok_disabled": [
+72,
+21
+],
+"dlg_amount_ok_hover": [
+72,
+21
+],
+"dlg_amount_ok_normal": [
+72,
+21
+],
+"dlg_amount_ok_pressed": [
+72,
+21
+],
+"dlg_amount_panel": [
+178,
+106
+],
+"dlg_amount_plus_disabled": [
+17,
+17
+],
+"dlg_amount_plus_hover": [
+17,
+17
+],
+"dlg_amount_plus_normal": [
+17,
+17
+],
+"dlg_amount_plus_pressed": [
+17,
+17
+],
+"dlg_amount_quick_100_disabled": [
+35,
+14
+],
+"dlg_amount_quick_100_hover": [
+35,
+14
+],
+"dlg_amount_quick_100_normal": [
+35,
+14
+],
+"dlg_amount_quick_100_pressed": [
+35,
+14
+],
+"dlg_amount_quick_10_disabled": [
+35,
+14
+],
+"dlg_amount_quick_10_hover": [
+35,
+14
+],
+"dlg_amount_quick_10_normal": [
+35,
+14
+],
+"dlg_amount_quick_10_pressed": [
+35,
+14
+],
+"dlg_amount_quick_1k_disabled": [
+35,
+14
+],
+"dlg_amount_quick_1k_hover": [
+35,
+14
+],
+"dlg_amount_quick_1k_normal": [
+35,
+14
+],
+"dlg_amount_quick_1k_pressed": [
+35,
+14
+],
+"dlg_amount_quick_all_disabled": [
+35,
+14
+],
+"dlg_amount_quick_all_hover": [
+35,
+14
+],
+"dlg_amount_quick_all_normal": [
+35,
+14
+],
+"dlg_amount_quick_all_pressed": [
+35,
+14
+],
+"dlg_confirm_cancel_disabled": [
+71,
+20
+],
+"dlg_confirm_cancel_hover": [
+71,
+20
+],
+"dlg_confirm_cancel_normal": [
+71,
+20
+],
+"dlg_confirm_cancel_pressed": [
+71,
+20
+],
+"dlg_confirm_ok_disabled": [
+72,
+21
+],
+"dlg_confirm_ok_hover": [
+72,
+21
+],
+"dlg_confirm_ok_normal": [
+72,
+21
+],
+"dlg_confirm_ok_pressed": [
+72,
+21
+],
+"dlg_confirm_panel": [
+178,
+86
+],
+"dlg_note_cancel_disabled": [
+71,
+20
+],
+"dlg_note_cancel_hover": [
+71,
+20
+],
+"dlg_note_cancel_normal": [
+71,
+20
+],
+"dlg_note_cancel_pressed": [
+71,
+20
+],
+"dlg_note_ok_disabled": [
+72,
+21
+],
+"dlg_note_ok_hover": [
+72,
+21
+],
+"dlg_note_ok_normal": [
+72,
+21
+],
+"dlg_note_ok_pressed": [
+72,
+21
+],
+"dlg_note_panel": [
+178,
+96
+],
+"gold_dot": [
+2,
+2
+],
+"head_frame": [
+10,
+10
+],
+"history_row_a": [
+201,
+16
+],
+"history_row_b": [
+201,
+16
+],
+"history_thumb_drag": [
+7,
+16
+],
+"history_thumb_hover": [
+7,
+16
+],
+"history_thumb_normal": [
+7,
+16
+],
+"history_track": [
+9,
+47
+],
+"icon_history": [
+12,
+13
+],
+"icon_history_dim": [
+12,
+13
+],
+"icon_notes": [
+13,
+11
+],
+"icon_notes_dim": [
+13,
+11
+],
+"icon_notes_disabled": [
+13,
+11
+],
+"icon_pay": [
+14,
+13
+],
+"icon_pay_dim": [
+14,
+13
+],
+"icon_pay_disabled": [
+14,
+13
+],
+"icon_top": [
+13,
+11
+],
+"icon_top_dim": [
+13,
+11
+],
+"medal_1": [
+9,
+9
+],
+"medal_2": [
+9,
+9
+],
+"medal_3": [
+9,
+9
+],
+"mini_note": [
+11,
+7
+],
+"notes_amount_focus": [
+62,
+18
+],
+"notes_info_hover": [
+9,
+9
+],
+"notes_info_normal": [
+9,
+9
+],
+"notes_panel": [
+211,
+64
+],
+"notes_row_a": [
+96,
+13
+],
+"notes_row_b": [
+96,
+13
+],
+"notes_thumb_bottom": [
+4,
+1
+],
+"notes_thumb_mid": [
+4,
+1
+],
+"notes_thumb_top": [
+4,
+2
+],
+"notice_badge_err": [
+9,
+9
+],
+"notice_badge_info": [
+9,
+9
+],
+"notice_badge_ok": [
+9,
+9
+],
+"notice_badge_warn": [
+9,
+9
+],
+"notice_err_left": [
+4,
+14
+],
+"notice_err_mid": [
+1,
+14
+],
+"notice_err_right": [
+5,
+14
+],
+"notice_info_left": [
+4,
+14
+],
+"notice_info_mid": [
+1,
+14
+],
+"notice_info_right": [
+5,
+14
+],
+"notice_ok_left": [
+4,
+14
+],
+"notice_ok_mid": [
+1,
+14
+],
+"notice_ok_right": [
+5,
+14
+],
+"notice_warn_left": [
+4,
+14
+],
+"notice_warn_mid": [
+1,
+14
+],
+"notice_warn_right": [
+5,
+14
+],
+"overview_bar_amber": [
+55,
+3
+],
+"overview_bar_green": [
+55,
+3
+],
+"overview_bar_red": [
+55,
+3
+],
+"overview_panel": [
+205,
+43
+],
+"pay_amount_focus": [
+62,
+18
+],
+"pay_dot_offline": [
+4,
+4
+],
+"pay_dot_online": [
+4,
+4
+],
+"pay_panel": [
+211,
+64
+],
+"pay_row_a": [
+96,
+14
+],
+"pay_row_b": [
+96,
+14
+],
+"pay_row_hover": [
+96,
+14
+],
+"pay_row_selected": [
+96,
+14
+],
+"pay_search_focus": [
+105,
+15
+],
+"pay_thumb_drag": [
+4,
+16
+],
+"pay_thumb_hover": [
+4,
+16
+],
+"pay_thumb_normal": [
+4,
+16
+],
+"tab_0_closed": [
+63,
+27
+],
+"tab_0_hover": [
+63,
+27
+],
+"tab_0_open": [
+63,
+27
+],
+"tab_0_open_pop": [
+63,
+27
+],
+"tab_0_pressed": [
+63,
+27
+],
+"tab_0_rise1": [
+63,
+27
+],
+"tab_0_rise2": [
+63,
+27
+],
+"tab_0_sink1": [
+63,
+27
+],
+"tab_0_sink2": [
+63,
+27
+],
+"tab_1_closed": [
+53,
+24
+],
+"tab_1_hover": [
+53,
+24
+],
+"tab_1_open": [
+53,
+24
+],
+"tab_1_open_pop": [
+53,
+24
+],
+"tab_1_pressed": [
+53,
+24
+],
+"tab_1_rise1": [
+53,
+24
+],
+"tab_1_rise2": [
+53,
+24
+],
+"tab_1_sink1": [
+53,
+24
+],
+"tab_1_sink2": [
+53,
+24
+],
+"tab_2_closed": [
+68,
+24
+],
+"tab_2_hover": [
+68,
+24
+],
+"tab_2_open": [
+68,
+24
+],
+"tab_2_open_pop": [
+68,
+24
+],
+"tab_2_pressed": [
+68,
+24
+],
+"tab_2_rise1": [
+68,
+24
+],
+"tab_2_rise2": [
+68,
+24
+],
+"tab_2_sink1": [
+68,
+24
+],
+"tab_2_sink2": [
+68,
+24
+],
+"tab_3_closed": [
+53,
+28
+],
+"tab_3_hover": [
+53,
+28
+],
+"tab_3_open": [
+53,
+28
+],
+"tab_3_open_pop": [
+53,
+28
+],
+"tab_3_pressed": [
+53,
+28
+],
+"tab_3_rise1": [
+53,
+28
+],
+"tab_3_rise2": [
+53,
+28
+],
+"tab_3_sink1": [
+53,
+28
+],
+"tab_3_sink2": [
+53,
+28
+],
+"toggle_hidden_hover": [
+14,
+12
+],
+"toggle_hidden_normal": [
+14,
+12
+],
+"toggle_hidden_pressed": [
+14,
+12
+],
+"toggle_shown_hover": [
+14,
+12
+],
+"toggle_shown_normal": [
+14,
+12
+],
+"toggle_shown_pressed": [
+14,
+12
+],
+"tooltip_9slice": [
+7,
+7
+],
+"top_divider": [
+211,
+1
+],
+"top_row_1": [
+211,
+16
+],
+"top_row_2": [
+211,
+16
+],
+"top_row_3": [
+211,
+16
+],
+"top_you_row": [
+211,
+15
+],
+"top_you_row_hidden": [
+211,
+15
+]
+}

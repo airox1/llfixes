@@ -33,6 +33,12 @@ public final class McCanvas implements HudCanvas {
                 "textures/gui/marks/" + (n.indexOf('/') >= 0 ? n : "hud/" + n) + ".png"));
     }
 
+    // For a screen drawn at a smaller scale than the GUI's (the Bank at GUI 4+ draws at 3): snap to that scale.
+    public McCanvas atScale(int s) {
+        scale = Math.max(1, s);
+        return this;
+    }
+
     private float snap(float v) {
         return Math.round(v * scale) / (float) scale;
     }

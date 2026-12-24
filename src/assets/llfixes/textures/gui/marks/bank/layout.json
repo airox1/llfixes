@@ -1,0 +1,2625 @@
+{
+ "background": {
+  "x": 0,
+  "y": 0,
+  "w": 360,
+  "h": 292,
+  "note": "Whole screen: roof, nameplate (the only baked text), pillars, frame, balance plate + coin, content plate with no tab. Draw first."
+ },
+ "tab_0_closed": {
+  "x": 62,
+  "y": 136,
+  "w": 63,
+  "h": 27
+ },
+ "tab_0_hover": {
+  "x": 62,
+  "y": 136,
+  "w": 63,
+  "h": 27
+ },
+ "tab_0_pressed": {
+  "x": 62,
+  "y": 136,
+  "w": 63,
+  "h": 27
+ },
+ "tab_0_open": {
+  "x": 62,
+  "y": 136,
+  "w": 63,
+  "h": 27
+ },
+ "tab_0_open_pop": {
+  "x": 62,
+  "y": 136,
+  "w": 63,
+  "h": 27
+ },
+ "tab_0_rise1": {
+  "x": 62,
+  "y": 136,
+  "w": 63,
+  "h": 27
+ },
+ "tab_0_rise2": {
+  "x": 62,
+  "y": 136,
+  "w": 63,
+  "h": 27
+ },
+ "tab_0_sink1": {
+  "x": 62,
+  "y": 136,
+  "w": 63,
+  "h": 27
+ },
+ "tab_0_sink2": {
+  "x": 62,
+  "y": 136,
+  "w": 63,
+  "h": 27
+ },
+ "tab_1_closed": {
+  "x": 125,
+  "y": 136,
+  "w": 53,
+  "h": 24
+ },
+ "tab_1_hover": {
+  "x": 125,
+  "y": 136,
+  "w": 53,
+  "h": 24
+ },
+ "tab_1_pressed": {
+  "x": 125,
+  "y": 136,
+  "w": 53,
+  "h": 24
+ },
+ "tab_1_open": {
+  "x": 125,
+  "y": 136,
+  "w": 53,
+  "h": 24
+ },
+ "tab_1_open_pop": {
+  "x": 125,
+  "y": 136,
+  "w": 53,
+  "h": 24
+ },
+ "tab_1_rise1": {
+  "x": 125,
+  "y": 136,
+  "w": 53,
+  "h": 24
+ },
+ "tab_1_rise2": {
+  "x": 125,
+  "y": 136,
+  "w": 53,
+  "h": 24
+ },
+ "tab_1_sink1": {
+  "x": 125,
+  "y": 136,
+  "w": 53,
+  "h": 24
+ },
+ "tab_1_sink2": {
+  "x": 125,
+  "y": 136,
+  "w": 53,
+  "h": 24
+ },
+ "tab_2_closed": {
+  "x": 178,
+  "y": 136,
+  "w": 68,
+  "h": 24
+ },
+ "tab_2_hover": {
+  "x": 178,
+  "y": 136,
+  "w": 68,
+  "h": 24
+ },
+ "tab_2_pressed": {
+  "x": 178,
+  "y": 136,
+  "w": 68,
+  "h": 24
+ },
+ "tab_2_open": {
+  "x": 178,
+  "y": 136,
+  "w": 68,
+  "h": 24
+ },
+ "tab_2_open_pop": {
+  "x": 178,
+  "y": 136,
+  "w": 68,
+  "h": 24
+ },
+ "tab_2_rise1": {
+  "x": 178,
+  "y": 136,
+  "w": 68,
+  "h": 24
+ },
+ "tab_2_rise2": {
+  "x": 178,
+  "y": 136,
+  "w": 68,
+  "h": 24
+ },
+ "tab_2_sink1": {
+  "x": 178,
+  "y": 136,
+  "w": 68,
+  "h": 24
+ },
+ "tab_2_sink2": {
+  "x": 178,
+  "y": 136,
+  "w": 68,
+  "h": 24
+ },
+ "tab_3_closed": {
+  "x": 246,
+  "y": 136,
+  "w": 53,
+  "h": 28
+ },
+ "tab_3_hover": {
+  "x": 246,
+  "y": 136,
+  "w": 53,
+  "h": 28
+ },
+ "tab_3_pressed": {
+  "x": 246,
+  "y": 136,
+  "w": 53,
+  "h": 28
+ },
+ "tab_3_open": {
+  "x": 246,
+  "y": 136,
+  "w": 53,
+  "h": 28
+ },
+ "tab_3_open_pop": {
+  "x": 246,
+  "y": 136,
+  "w": 53,
+  "h": 28
+ },
+ "tab_3_rise1": {
+  "x": 246,
+  "y": 136,
+  "w": 53,
+  "h": 28
+ },
+ "tab_3_rise2": {
+  "x": 246,
+  "y": 136,
+  "w": 53,
+  "h": 28
+ },
+ "tab_3_sink1": {
+  "x": 246,
+  "y": 136,
+  "w": 53,
+  "h": 28
+ },
+ "tab_3_sink2": {
+  "x": 246,
+  "y": 136,
+  "w": 53,
+  "h": 28
+ },
+ "tab_icon_and_label": {
+  "note": "Per tab: icon_<name> when open, icon_<name>_dim otherwise, then a 3px gap, then the label in the MC font. Centre icon + gap + label as one group across the tab (tab_x..tab_x+tab_w-1) using the real MC text width. text_y is the drawString y. Closed values are for the resting closed tab; hover lifts 1px (y-1), pressed sinks 1px (y+1), open_pop is 1px above open, rise1/rise2/sink1/sink2 follow the tab's top edge (top offset from closed: rise1 -1, rise2 -2, sink1 -2, sink2 -1, open -3). History icon: draw it at 0.875 scale, centred on the same centre point as the native icon box (see history_icon_scale).",
+  "labels": [
+   "Notes",
+   "Pay",
+   "History",
+   "Top"
+  ],
+  "tab_x": [
+   62,
+   125,
+   178,
+   246
+  ],
+  "tab_w": [
+   61,
+   51,
+   66,
+   51
+  ],
+  "gap": 3,
+  "open": {
+   "0": {
+    "icon_x": 71,
+    "icon_y": 143,
+    "label_x_preview": 87,
+    "text_y": 145
+   },
+   "1": {
+    "icon_x": 133,
+    "icon_y": 142,
+    "label_x_preview": 150,
+    "text_y": 145
+   },
+   "2": {
+    "icon_x": 186,
+    "icon_y": 142,
+    "label_x_preview": 200,
+    "text_y": 145
+   },
+   "3": {
+    "icon_x": 255,
+    "icon_y": 143,
+    "label_x_preview": 271,
+    "text_y": 145
+   }
+  },
+  "closed": {
+   "0": {
+    "icon_x": 71,
+    "icon_y": 145,
+    "label_x_preview": 87,
+    "text_y": 147
+   },
+   "1": {
+    "icon_x": 133,
+    "icon_y": 144,
+    "label_x_preview": 150,
+    "text_y": 147
+   },
+   "2": {
+    "icon_x": 186,
+    "icon_y": 144,
+    "label_x_preview": 200,
+    "text_y": 147
+   },
+   "3": {
+    "icon_x": 255,
+    "icon_y": 145,
+    "label_x_preview": 271,
+    "text_y": 147
+   }
+  },
+  "icon_size": {
+   "notes": [
+    13,
+    11
+   ],
+   "pay": [
+    14,
+    13
+   ],
+   "history": [
+    12,
+    13
+   ],
+   "top": [
+    13,
+    11
+   ]
+  },
+  "history_icon_scale": {
+   "scale": 0.875,
+   "note": "Draw icon_history scaled by 0.875 (pose.scale) about its centre: centre = (icon_x + w/2, icon_y + h/2). Width as drawn = round(w*0.875), which is what the group centring uses. Aidan's call: keep the art, just draw it smaller."
+  },
+  "label_colour": {
+   "open": [
+    255,
+    236,
+    160
+   ],
+   "open_shadow": [
+    70,
+    52,
+    24
+   ],
+   "closed": [
+    150,
+    160,
+    180
+   ],
+   "hover": [
+    214,
+    220,
+    232
+   ],
+   "closed_shadow": [
+    26,
+    30,
+    40
+   ]
+  }
+ },
+ "balance_text": {
+  "note": "MC font, white number then ' M' in gold, centred in the field (x0..x1, y0..y1). Shorten as written in mod-notes.md.",
+  "field": [
+   119,
+   112,
+   229,
+   123
+  ],
+  "text_y": 114,
+  "colour": [
+   255,
+   255,
+   255
+  ],
+  "shadow": [
+   62,
+   62,
+   62
+  ],
+  "M": [
+   244,
+   200,
+   88
+  ]
+ },
+ "btn_overview_normal": {
+  "x": 244,
+  "y": 110,
+  "w": 17,
+  "h": 17
+ },
+ "btn_overview_hover": {
+  "x": 244,
+  "y": 110,
+  "w": 17,
+  "h": 17
+ },
+ "btn_overview_pressed": {
+  "x": 244,
+  "y": 110,
+  "w": 17,
+  "h": 17
+ },
+ "btn_overview_active": {
+  "x": 244,
+  "y": 110,
+  "w": 17,
+  "h": 17
+ },
+ "overview_button": {
+  "box": [
+   244,
+   110,
+   259,
+   125
+  ],
+  "textures": "btn_overview_normal / _hover / _pressed, and btn_overview_active while the Overview is showing (no tab open). The gold bar icon is part of the texture.",
+  "tooltip": "Overview",
+  "click": "close the open tab and show the Overview (plays the open tab's sink1, sink2 like a switch, with no tab rising)"
+ },
+ "overview_panel": {
+  "x": 77,
+  "y": 189,
+  "w": 205,
+  "h": 43,
+  "note": "Overview content with empty bar tracks: the gold rule with its centre ornament and four sunken bar tracks. Draw when no tab is open."
+ },
+ "overview_bar_green": {
+  "x": 154,
+  "y": 197,
+  "w": 55,
+  "h": 3
+ },
+ "overview_bar_amber": {
+  "x": 154,
+  "y": 197,
+  "w": 55,
+  "h": 3
+ },
+ "overview_bar_red": {
+  "x": 154,
+  "y": 197,
+  "w": 55,
+  "h": 3
+ },
+ "overview": {
+  "note": "All text MC font. Two centred summary lines, a gold rule (in overview_panel), then four bar rows. Every number comes from the server.",
+  "line1": {
+   "y": 170,
+   "centre_x": 179.5,
+   "segments": [
+    "Today:",
+    "+{n}",
+    "M",
+    "earned",
+    "DOT",
+    "-{n}",
+    "M",
+    "spent"
+   ],
+   "gap": 4
+  },
+  "line2": {
+   "y": 180,
+   "centre_x": 179.5,
+   "segments": [
+    "Login streak:",
+    "day {n}",
+    "DOT",
+    "+{n}",
+    "M",
+    "today"
+   ],
+   "gap": 4
+  },
+  "segments_note": "Segments are drawn left to right with a 4px gap, the whole line centred on centre_x using real MC widths. DOT = gold_dot (2x2) at the text y+3, taking 3px of width. Colours: labels [150,160,180] shadow [20,23,30]; +n green [130,226,130], -n red [240,110,104] (shadow [30,34,30]); M gold [244,200,88] shadow [70,52,24]; 'day n' white shadow [62,62,62].",
+  "rows": {
+   "labels": [
+    "Active play",
+    "AFK time",
+    "Sold today",
+    "Sold this week"
+   ],
+   "units": [
+    "min",
+    "min",
+    "M",
+    "M"
+   ],
+   "y": [
+    195,
+    205,
+    215,
+    225
+   ],
+   "label_x": 76,
+   "value_right_edge": 282,
+   "label_colour": [
+    150,
+    160,
+    180
+   ],
+   "label_shadow": [
+    20,
+    23,
+    30
+   ],
+   "value_colour": [
+    255,
+    255,
+    255
+   ],
+   "value_shadow": [
+    62,
+    62,
+    62
+   ],
+   "unit_colour_min": [
+    150,
+    160,
+    180
+   ],
+   "unit_colour_M": [
+    244,
+    200,
+    88
+   ],
+   "value_format": "{used}/{limit} then a space and the unit, right-aligned to value_right_edge (e.g. 64/120 min, 2,100/5,000 M)"
+  },
+  "bars": {
+   "track_x": [
+    152,
+    209
+   ],
+   "track_y_in_row": [
+    0,
+    6
+   ],
+   "fill_x": 154,
+   "fill_y_in_row": 2,
+   "fill_full_w": 55,
+   "fill_h": 3,
+   "textures": "overview_bar_green below 80% of the limit, overview_bar_amber from 80% to under 100%, overview_bar_red when the limit is reached",
+   "fill": "draw only the left round(fill_full_w * used/limit) px of the bar texture (blit a part of the texture, don't scale it). Nothing at 0. Fill eases to the new value like the kit progress bar.",
+   "note": "The tracks are placed for the stand-in font's label widths; MC widths are close. If a label runs into a track, tell Aidan."
+  }
+ },
+ "notes_panel": {
+  "x": 75,
+  "y": 171,
+  "w": 211,
+  "h": 64,
+  "note": "Notes tab content at rest: summary bar, empty list area with its scrollbar track, divider, the Withdraw side's field, and every button at rest. Rows, Deposit buttons, icons and the thumb go on top."
+ },
+ "btn_notes_minus_normal": {
+  "x": 188,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_notes_minus_hover": {
+  "x": 188,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_notes_minus_pressed": {
+  "x": 188,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_notes_minus_disabled": {
+  "x": 188,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_notes_plus_normal": {
+  "x": 268,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_notes_plus_hover": {
+  "x": 268,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_notes_plus_pressed": {
+  "x": 268,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_notes_plus_disabled": {
+  "x": 268,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_notes_quick_10_normal": {
+  "x": 188,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_10_hover": {
+  "x": 188,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_10_pressed": {
+  "x": 188,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_10_disabled": {
+  "x": 188,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_100_normal": {
+  "x": 213,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_100_hover": {
+  "x": 213,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_100_pressed": {
+  "x": 213,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_100_disabled": {
+  "x": 213,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_1k_normal": {
+  "x": 238,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_1k_hover": {
+  "x": 238,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_1k_pressed": {
+  "x": 238,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_1k_disabled": {
+  "x": 238,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_all_normal": {
+  "x": 263,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_all_hover": {
+  "x": 263,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_all_pressed": {
+  "x": 263,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_notes_quick_all_disabled": {
+  "x": 263,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_withdraw_normal": {
+  "x": 190,
+  "y": 216,
+  "w": 94,
+  "h": 19
+ },
+ "btn_withdraw_hover": {
+  "x": 190,
+  "y": 216,
+  "w": 94,
+  "h": 19
+ },
+ "btn_withdraw_pressed": {
+  "x": 190,
+  "y": 216,
+  "w": 94,
+  "h": 19
+ },
+ "btn_withdraw_disabled": {
+  "x": 190,
+  "y": 216,
+  "w": 94,
+  "h": 19
+ },
+ "btn_deposit_all_normal": {
+  "x": 80,
+  "y": 216,
+  "w": 94,
+  "h": 19
+ },
+ "btn_deposit_all_hover": {
+  "x": 80,
+  "y": 216,
+  "w": 94,
+  "h": 19
+ },
+ "btn_deposit_all_pressed": {
+  "x": 80,
+  "y": 216,
+  "w": 94,
+  "h": 19
+ },
+ "btn_deposit_all_disabled": {
+  "x": 80,
+  "y": 216,
+  "w": 94,
+  "h": 19
+ },
+ "notes_amount_focus": {
+  "x": 205,
+  "y": 181,
+  "w": 62,
+  "h": 18,
+  "note": "1px gold ring around the Withdraw amount field while it has focus."
+ },
+ "notes_row_a": {
+  "x": 75,
+  "y": 187,
+  "w": 96,
+  "h": 13,
+  "note": "13px pitch, 2 rows in view, alternate a/b"
+ },
+ "notes_row_b": {
+  "x": 75,
+  "y": 200,
+  "w": 96,
+  "h": 13
+ },
+ "btn_note_deposit_normal": {
+  "x": 127,
+  "y": 187,
+  "w": 42,
+  "h": 13
+ },
+ "btn_note_deposit_hover": {
+  "x": 127,
+  "y": 187,
+  "w": 42,
+  "h": 13
+ },
+ "btn_note_deposit_pressed": {
+  "x": 127,
+  "y": 187,
+  "w": 42,
+  "h": 13
+ },
+ "btn_note_deposit_disabled": {
+  "x": 127,
+  "y": 187,
+  "w": 42,
+  "h": 13
+ },
+ "mini_note": {
+  "x": 77,
+  "y": 190,
+  "w": 11,
+  "h": 7,
+  "note": "small note on each row at row x+2, y+3"
+ },
+ "notes_info_normal": {
+  "x": 77,
+  "y": 173,
+  "w": 9,
+  "h": 9
+ },
+ "notes_info_hover": {
+  "x": 77,
+  "y": 173,
+  "w": 9,
+  "h": 9
+ },
+ "notes_thumb_top": {
+  "x": 173,
+  "y": 188,
+  "w": 4,
+  "h": 2
+ },
+ "notes_text_and_rows": {
+  "note": "All MC font. centre_x = centre the string on x; y = drawString y. Pressed buttons move their label and icon down 1px.",
+  "summary": {
+   "box": [
+    75,
+    171,
+    177,
+    183
+   ],
+   "info_badge": "notes_info_normal, notes_info_hover on hover",
+   "info_x": 77,
+   "info_y": 173,
+   "info_tooltip": [
+    "Notes are items: they drop into your grave",
+    "when you die. Your balance is always safe."
+   ],
+   "text": "'{n} notes' (or '1 note') at x+14, then gold_dot, then '{total} M'",
+   "x": 89,
+   "y": 174,
+   "label_colour": [
+    150,
+    160,
+    180
+   ],
+   "label_shadow": [
+    20,
+    23,
+    30
+   ],
+   "dot": "gold_dot 4px after the label at the text y+3; the total starts 6px after the label",
+   "total_colour": [
+    255,
+    255,
+    255
+   ],
+   "M": [
+    244,
+    200,
+    88
+   ],
+   "total_shadow": [
+    14,
+    16,
+    22
+   ]
+  },
+  "rows": {
+   "x": 75,
+   "y": 187,
+   "w": 96,
+   "h": 13,
+   "pitch": 13,
+   "visible": 2,
+   "alternate": "notes_row_a, notes_row_b, a, b...",
+   "mini_note": {
+    "texture": "mini_note",
+    "x_in_row": 2,
+    "y_in_row": 3
+   },
+   "amount": {
+    "x_in_row": 16,
+    "y_in_row": 3,
+    "colour": [
+     255,
+     255,
+     255
+    ],
+    "M": [
+     244,
+     200,
+     88
+    ],
+    "shadow": [
+     62,
+     62,
+     62
+    ],
+    "shorten": "if '{n} M' would reach the Deposit button (room = deposit x - 3 - amount x), show thousands with one decimal, rounded down (125.4k M), then whole thousands (125k M)"
+   },
+   "deposit": {
+    "textures": "btn_note_deposit_normal / _hover / _pressed / _disabled",
+    "x_in_row": 52,
+    "y_in_row": 0,
+    "button_w": 41,
+    "button_h": 12,
+    "label": "Deposit",
+    "label_x_in_button": 3,
+    "label_y_in_button": 2,
+    "colour": [
+     226,
+     230,
+     238
+    ],
+    "hover": [
+     255,
+     236,
+     160
+    ],
+    "shadow": [
+     26,
+     30,
+     40
+    ],
+    "disabled": [
+     112,
+     118,
+     132
+    ],
+    "disabled_shadow": [
+     22,
+     25,
+     33
+    ],
+    "note": "one Deposit per note row; deposits just that note (no confirm). The texture includes the 1px drop shadow, so draw it at the box. Label moves down 1px when pressed."
+   },
+   "empty": {
+    "text": "No notes",
+    "centre_x": 122.5,
+    "y": 197,
+    "colour": [
+     96,
+     104,
+     124
+    ],
+    "shadow": [
+     14,
+     16,
+     22
+    ],
+    "note": "no notes in the inventory: no rows, no thumb, btn_deposit_all_disabled"
+   }
+  },
+  "scrollbar": {
+   "track_in": "notes_panel",
+   "track": [
+    172,
+    187,
+    177,
+    211
+   ],
+   "thumb_x": 173,
+   "thumb_y_top": 188,
+   "thumb": "3-slice: notes_thumb_top (2px), notes_thumb_mid repeated, notes_thumb_bottom (1px). Height = max(8, round(23 * 2 / notes)). Hidden when 2 or fewer notes."
+  },
+  "remove_anim": "Deposit one note: the row fades (alpha 0.66, 0.33, 0) over 3 frames of 50ms while the rows below slide up 4, 8, 13px (they take their new a/b shade at once); the summary numbers and the balance update. See reference/bank-new-parts-anims.gif.",
+  "withdraw_side": {
+   "header": {
+    "text": "Withdraw a note",
+    "centre_x": 236,
+    "y": 173,
+    "colour": [
+     150,
+     160,
+     180
+    ],
+    "shadow": [
+     20,
+     23,
+     30
+    ]
+   },
+   "amount_field": {
+    "box": [
+     206,
+     182,
+     265,
+     197
+    ],
+    "centre_x": 236.0,
+    "y": 187,
+    "number": [
+     255,
+     255,
+     255
+    ],
+    "M": [
+     244,
+     200,
+     88
+    ],
+    "shadow": [
+     62,
+     62,
+     62
+    ],
+    "typeable": true
+   },
+   "minus_label": {
+    "text": "-",
+    "centre_x": 196.0,
+    "y": 187
+   },
+   "plus_label": {
+    "text": "+",
+    "centre_x": 276.0,
+    "y": 187
+   },
+   "pm_colour": {
+    "normal": [
+     255,
+     255,
+     255
+    ],
+    "shadow": [
+     62,
+     62,
+     62
+    ],
+    "disabled": [
+     112,
+     118,
+     132
+    ],
+    "disabled_shadow": [
+     22,
+     25,
+     33
+    ]
+   },
+   "quick_labels": {
+    "texts": [
+     "10",
+     "100",
+     "1k",
+     "All"
+    ],
+    "centre_x": [
+     199.0,
+     224.0,
+     249.0,
+     274.0
+    ],
+    "y": 203,
+    "colour": [
+     200,
+     208,
+     224
+    ],
+    "hover": [
+     236,
+     240,
+     248
+    ],
+    "shadow": [
+     26,
+     30,
+     40
+    ],
+    "all_colour": [
+     255,
+     236,
+     160
+    ],
+    "all_shadow": [
+     70,
+     52,
+     24
+    ],
+    "disabled": [
+     112,
+     118,
+     132
+    ],
+    "disabled_shadow": [
+     22,
+     25,
+     33
+    ]
+   }
+  },
+  "withdraw_button": {
+   "icon": "icon_notes (icon_notes_disabled when disabled)",
+   "icon_x": 208,
+   "icon_y": 219,
+   "label": "Withdraw",
+   "label_x": 224,
+   "y": 221,
+   "colour": [
+    60,
+    36,
+    10
+   ],
+   "shadow": [
+    255,
+    236,
+    160
+   ],
+   "disabled": [
+    46,
+    38,
+    26
+   ],
+   "disabled_shadow": [
+    130,
+    112,
+    80
+   ],
+   "note": "icon + 3px + label centred as one group on the button (recentre with the real MC width)"
+  },
+  "deposit_all_button": {
+   "icon": "icon_notes (icon_notes_disabled when disabled)",
+   "icon_x": 92,
+   "icon_y": 219,
+   "label": "Deposit all",
+   "label_x": 108,
+   "y": 221,
+   "colour": "as withdraw_button"
+  }
+ },
+ "pay_panel": {
+  "x": 75,
+  "y": 171,
+  "w": 211,
+  "h": 64,
+  "note": "Pay tab content: search box (rest), empty player list area, scrollbar track, divider, amount field, every button at rest."
+ },
+ "btn_pay_minus_normal": {
+  "x": 188,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_pay_minus_hover": {
+  "x": 188,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_pay_minus_pressed": {
+  "x": 188,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_pay_minus_disabled": {
+  "x": 188,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_pay_plus_normal": {
+  "x": 268,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_pay_plus_hover": {
+  "x": 268,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_pay_plus_pressed": {
+  "x": 268,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_pay_plus_disabled": {
+  "x": 268,
+  "y": 182,
+  "w": 17,
+  "h": 17
+ },
+ "btn_pay_quick_10_normal": {
+  "x": 188,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_10_hover": {
+  "x": 188,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_10_pressed": {
+  "x": 188,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_10_disabled": {
+  "x": 188,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_100_normal": {
+  "x": 213,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_100_hover": {
+  "x": 213,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_100_pressed": {
+  "x": 213,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_100_disabled": {
+  "x": 213,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_1k_normal": {
+  "x": 238,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_1k_hover": {
+  "x": 238,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_1k_pressed": {
+  "x": 238,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_1k_disabled": {
+  "x": 238,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_all_normal": {
+  "x": 263,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_all_hover": {
+  "x": 263,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_all_pressed": {
+  "x": 263,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_pay_quick_all_disabled": {
+  "x": 263,
+  "y": 200,
+  "w": 23,
+  "h": 14
+ },
+ "btn_send_normal": {
+  "x": 190,
+  "y": 216,
+  "w": 94,
+  "h": 19
+ },
+ "btn_send_hover": {
+  "x": 190,
+  "y": 216,
+  "w": 94,
+  "h": 19
+ },
+ "btn_send_pressed": {
+  "x": 190,
+  "y": 216,
+  "w": 94,
+  "h": 19
+ },
+ "btn_send_disabled": {
+  "x": 190,
+  "y": 216,
+  "w": 94,
+  "h": 19
+ },
+ "pay_amount_focus": {
+  "x": 205,
+  "y": 181,
+  "w": 62,
+  "h": 18,
+  "note": "gold ring while the Pay amount field has focus"
+ },
+ "pay_search_focus": {
+  "x": 74,
+  "y": 170,
+  "w": 105,
+  "h": 15,
+  "note": "gold ring while the search box has focus (the caret is MC's)"
+ },
+ "pay_row_a": {
+  "x": 75,
+  "y": 187,
+  "w": 96,
+  "h": 14
+ },
+ "pay_row_b": {
+  "x": 75,
+  "y": 201,
+  "w": 96,
+  "h": 14
+ },
+ "pay_row_selected": {
+  "x": 75,
+  "y": 187,
+  "w": 96,
+  "h": 14
+ },
+ "pay_row_hover": {
+  "x": 75,
+  "y": 187,
+  "w": 96,
+  "h": 14,
+  "note": "translucent overlay over row a/b on hover (not on the selected row)"
+ },
+ "pay_dot_online": {
+  "x": 163,
+  "y": 192,
+  "w": 4,
+  "h": 4
+ },
+ "pay_dot_offline": {
+  "x": 163,
+  "y": 220,
+  "w": 4,
+  "h": 4
+ },
+ "pay_thumb_normal": {
+  "x": 173,
+  "y": 188,
+  "w": 4,
+  "h": 16
+ },
+ "pay_thumb_hover": {
+  "x": 173,
+  "y": 188,
+  "w": 4,
+  "h": 16
+ },
+ "pay_thumb_drag": {
+  "x": 173,
+  "y": 188,
+  "w": 4,
+  "h": 16
+ },
+ "pay_text_and_rows": {
+  "search": {
+   "box": [
+    75,
+    171,
+    177,
+    183
+   ],
+   "text_x": 89,
+   "y": 174,
+   "placeholder": "Search",
+   "placeholder_colour": [
+    96,
+    104,
+    124
+   ],
+   "typed_colour": [
+    255,
+    255,
+    255
+   ],
+   "shadow": [
+    14,
+    16,
+    22
+   ],
+   "caret": "MC-style 1px white caret, x = text end + 1, y ry+2..ry+10"
+  },
+  "rows": {
+   "x": 75,
+   "y": 187,
+   "w": 96,
+   "h": 14,
+   "pitch": 14,
+   "visible": 3,
+   "alternate": "pay_row_a, pay_row_b, a, b...",
+   "selected": "pay_row_selected replaces a/b",
+   "hover": "pay_row_hover over a/b",
+   "head_frame": {
+    "x_in_row": 3,
+    "y_in_row": 2,
+    "face_x_in_row": 4,
+    "face_y_in_row": 3,
+    "face_size": 8
+   },
+   "name": {
+    "x_in_row": 16,
+    "y_in_row": 3,
+    "colour": [
+     226,
+     230,
+     238
+    ],
+    "shadow": [
+     40,
+     44,
+     56
+    ],
+    "selected": [
+     255,
+     236,
+     160
+    ],
+    "selected_shadow": [
+     70,
+     52,
+     24
+    ]
+   },
+   "dot": {
+    "x_in_row": 88,
+    "y_in_row": 5,
+    "online": "pay_dot_online",
+    "offline": "pay_dot_offline"
+   }
+  },
+  "scrollbar": {
+   "track_in": "pay_panel",
+   "track": [
+    172,
+    187,
+    177,
+    227
+   ],
+   "thumb": "pay_thumb_normal / _hover / _drag",
+   "thumb_x": 173,
+   "thumb_y_top": 188,
+   "thumb_y_max": 211,
+   "thumb_h": 16,
+   "note": "hide the thumb when every player fits"
+  },
+  "to_line": {
+   "x": 190,
+   "y": 173,
+   "label": "To:",
+   "label_colour": [
+    150,
+    160,
+    180
+   ],
+   "label_shadow": [
+    20,
+    23,
+    30
+   ],
+   "name_x": "right after \"To: \" (MC width)",
+   "name_colour": [
+    255,
+    236,
+    160
+   ],
+   "name_shadow": [
+    70,
+    52,
+    24
+   ]
+  },
+  "amount_field": {
+   "box": [
+    206,
+    182,
+    265,
+    197
+   ],
+   "centre_x": 236.0,
+   "y": 187,
+   "number": [
+    255,
+    255,
+    255
+   ],
+   "M": [
+    244,
+    200,
+    88
+   ],
+   "shadow": [
+    62,
+    62,
+    62
+   ],
+   "typeable": true
+  },
+  "minus_label": {
+   "text": "-",
+   "centre_x": 196.0,
+   "y": 187
+  },
+  "plus_label": {
+   "text": "+",
+   "centre_x": 276.0,
+   "y": 187
+  },
+  "quick_labels": {
+   "texts": [
+    "10",
+    "100",
+    "1k",
+    "All"
+   ],
+   "centre_x": [
+    199.0,
+    224.0,
+    249.0,
+    274.0
+   ],
+   "y": 203,
+   "colours": "as notes_text_and_rows.withdraw_side.quick_labels; All uses all_colour"
+  },
+  "send_button": {
+   "icon": "icon_pay (icon_pay_disabled when disabled)",
+   "icon_x": 216,
+   "icon_y": 218,
+   "label": "Send",
+   "label_x": 233,
+   "y": 221,
+   "colour": "as notes_text_and_rows.withdraw_button"
+  }
+ },
+ "history_row_a": {
+  "x": 74,
+  "y": 169,
+  "w": 201,
+  "h": 16,
+  "note": "16px pitch from y=169, alternate a/b, 3 in view. Display only."
+ },
+ "history_row_b": {
+  "x": 74,
+  "y": 185,
+  "w": 201,
+  "h": 16
+ },
+ "badge_in": {
+  "x": 78,
+  "y": 172,
+  "w": 9,
+  "h": 9,
+  "note": "row x+4, y+3: money in"
+ },
+ "badge_out": {
+  "x": 78,
+  "y": 188,
+  "w": 9,
+  "h": 9,
+  "note": "money out"
+ },
+ "history_track": {
+  "x": 276,
+  "y": 169,
+  "w": 9,
+  "h": 47
+ },
+ "history_thumb_normal": {
+  "x": 277,
+  "y": 170,
+  "w": 7,
+  "h": 16
+ },
+ "history_thumb_hover": {
+  "x": 277,
+  "y": 170,
+  "w": 7,
+  "h": 16
+ },
+ "history_thumb_drag": {
+  "x": 277,
+  "y": 170,
+  "w": 7,
+  "h": 16
+ },
+ "btn_page_prev_normal": {
+  "x": 138,
+  "y": 221,
+  "w": 14,
+  "h": 12
+ },
+ "btn_page_prev_hover": {
+  "x": 138,
+  "y": 221,
+  "w": 14,
+  "h": 12
+ },
+ "btn_page_prev_pressed": {
+  "x": 138,
+  "y": 221,
+  "w": 14,
+  "h": 12
+ },
+ "btn_page_prev_disabled": {
+  "x": 138,
+  "y": 221,
+  "w": 14,
+  "h": 12
+ },
+ "btn_page_next_normal": {
+  "x": 208,
+  "y": 221,
+  "w": 14,
+  "h": 12
+ },
+ "btn_page_next_hover": {
+  "x": 208,
+  "y": 221,
+  "w": 14,
+  "h": 12
+ },
+ "btn_page_next_pressed": {
+  "x": 208,
+  "y": 221,
+  "w": 14,
+  "h": 12
+ },
+ "btn_page_next_disabled": {
+  "x": 208,
+  "y": 221,
+  "w": 14,
+  "h": 12
+ },
+ "history_text": {
+  "note": "MC font. Rows are display only (no hover, no click). Pages of 10 entries, newest first; the scrollbar moves through the 10 rows of this page.",
+  "description": {
+   "x_in_row": 17,
+   "y_in_row": 4,
+   "colour": [
+    226,
+    230,
+    238
+   ],
+   "shadow": [
+    40,
+    44,
+    56
+   ]
+  },
+  "amount": {
+   "right_edge": 271,
+   "in": [
+    130,
+    226,
+    130
+   ],
+   "out": [
+    240,
+    110,
+    104
+   ],
+   "shadow": [
+    30,
+    34,
+    30
+   ],
+   "M": [
+    244,
+    200,
+    88
+   ],
+   "M_shadow": [
+    60,
+    44,
+    20
+   ],
+   "format": "+128 M / -500 M"
+  },
+  "time": {
+   "right_edge": "shared column = (left of the widest amount on screen) - 8",
+   "colour": [
+    118,
+    126,
+    144
+   ],
+   "shadow": [
+    20,
+    23,
+    30
+   ],
+   "format": "2m ago, 3h ago, 2d ago"
+  },
+  "thumb": {
+   "textures": "history_thumb_normal / _hover / _drag",
+   "y_top": 170,
+   "y_max": 199,
+   "h": 16,
+   "note": "hide when the page fits (3 or fewer rows)"
+  },
+  "pager": {
+   "prev": "btn_page_prev_*",
+   "next": "btn_page_next_*",
+   "arrows": "baked into the textures",
+   "text": {
+    "format": "Page {n}/{m}",
+    "centre_x": 179.5,
+    "y": 223,
+    "colour": [
+     170,
+     180,
+     200
+    ],
+    "shadow": [
+     20,
+     23,
+     30
+    ]
+   },
+   "disabled": "prev disabled on page 1, next disabled on the last page",
+   "page_turn": "rows slide out 3px then 6px (alpha 0.6, 0.2) toward the old side, the new page's rows come in from 6px then 3px on the other side (alpha 0.4, 0.8), 45ms each. Only the rows move; the plate, track, thumb and pager stay. Next = rows go left, prev = rows go right. Reset the scroll to the top on a new page."
+  }
+ },
+ "message_strip": {
+  "note": "Bank messages appear in a short strip under the building, clear of every frame line. One line of MC text. A new message replaces the old one at once.",
+  "types": {
+   "info": "grey, for news (e.g. \"{name} sent you {n} M.\")",
+   "warn": "gold, for a warning (e.g. \"This note is void (already used or not genuine).\")",
+   "ok": "green, for success (e.g. \"Deposited {n} M.\", \"Withdrew a {n} M note.\", \"Sent {n} M to {name}.\")",
+   "err": "red, for errors (e.g. \"Not enough Marks.\", \"Inventory full.\", \"Marks are offline\", a frozen account)"
+  },
+  "y": 278,
+  "height": 13,
+  "shadow": "the textures include the 1px drop shadow on the right and bottom (14px tall, right cap 5px)",
+  "width": "strip width w = 15 + MC text width + 6, centred: x = round(179.5 - w/2)",
+  "slices": "notice_<type>_left (4px) at x, notice_<type>_mid repeated from x+4 to x+w-2, notice_<type>_right (5px) at x+w-4",
+  "badge": {
+   "texture": "notice_badge_<type>",
+   "x": "strip x+3",
+   "y": 280
+  },
+  "text": {
+   "x": "strip x+15",
+   "y": 281,
+   "shadow": [
+    14,
+    16,
+    22
+   ],
+   "colours": {
+    "info": [
+     214,
+     220,
+     232
+    ],
+    "warn": [
+     255,
+     236,
+     160
+    ],
+    "ok": [
+     160,
+     236,
+     160
+    ],
+    "err": [
+     255,
+     140,
+     126
+    ]
+   }
+  },
+  "anim": "fade in over 2 frames of 50ms (alpha 0.33, 0.66), hold about 1.6s, fade out over 2 frames of 60ms (0.66, 0.33). No slide, no scale. Fade the whole strip, text included.",
+  "max_text_w": 300
+ },
+ "tooltip": {
+  "texture": "tooltip_9slice",
+  "slice": "7x7 nine-slice: 3px corners, 1px edges and centre (repeat the edges and centre, never scale). Corner pixels are transparent.",
+  "text_x": "box x+4",
+  "text_y": "box y+4",
+  "line_h": 10,
+  "size": "box w = widest line + 8, box h = 10*lines - 3 + 8",
+  "text_colours": {
+   "main": [
+    255,
+    255,
+    255
+   ],
+   "second_line": [
+    160,
+    170,
+    190
+   ],
+   "warning": [
+    255,
+    140,
+    126
+   ]
+  },
+  "text_shadow": [
+   14,
+   16,
+   22
+  ],
+  "note": "Replace MC's tooltip background on the Bank screen with this skin (as the Trade screen uses its wood skin). Place it like a vanilla tooltip."
+ },
+ "top_row_1": {
+  "x": 74,
+  "y": 169,
+  "w": 211,
+  "h": 16,
+  "note": "rank row with medal-colour glow; display only"
+ },
+ "medal_1": {
+  "x": 78,
+  "y": 172,
+  "w": 9,
+  "h": 9
+ },
+ "top_row_2": {
+  "x": 74,
+  "y": 185,
+  "w": 211,
+  "h": 16,
+  "note": "rank row with medal-colour glow; display only"
+ },
+ "medal_2": {
+  "x": 78,
+  "y": 188,
+  "w": 9,
+  "h": 9
+ },
+ "top_row_3": {
+  "x": 74,
+  "y": 201,
+  "w": 211,
+  "h": 16,
+  "note": "rank row with medal-colour glow; display only"
+ },
+ "medal_3": {
+  "x": 78,
+  "y": 204,
+  "w": 9,
+  "h": 9
+ },
+ "top_divider": {
+  "x": 74,
+  "y": 218,
+  "w": 211,
+  "h": 1
+ },
+ "top_you_row": {
+  "x": 74,
+  "y": 220,
+  "w": 211,
+  "h": 15,
+  "note": "your own row, shown on the board"
+ },
+ "top_you_row_hidden": {
+  "x": 74,
+  "y": 220,
+  "w": 211,
+  "h": 15,
+  "note": "your own row while hidden from the board (dim steel)"
+ },
+ "toggle_shown_normal": {
+  "x": 269,
+  "y": 222,
+  "w": 14,
+  "h": 12
+ },
+ "toggle_shown_hover": {
+  "x": 269,
+  "y": 222,
+  "w": 14,
+  "h": 12
+ },
+ "toggle_shown_pressed": {
+  "x": 269,
+  "y": 222,
+  "w": 14,
+  "h": 12
+ },
+ "toggle_hidden_normal": {
+  "x": 269,
+  "y": 222,
+  "w": 14,
+  "h": 12
+ },
+ "toggle_hidden_hover": {
+  "x": 269,
+  "y": 222,
+  "w": 14,
+  "h": 12
+ },
+ "toggle_hidden_pressed": {
+  "x": 269,
+  "y": 222,
+  "w": 14,
+  "h": 12
+ },
+ "top_text_and_heads": {
+  "note": "MC font. Rows are display only; the eye toggle is the only thing to click on this tab.",
+  "head": {
+   "frame": "head_frame (10x10) at row x+19, y+3 (your row: y+2)",
+   "face": "player face 8x8 at frame +1,+1, hat layer on top; on top_you_row_hidden multiply the face by 0.55"
+  },
+  "name": {
+   "x": 107,
+   "y_in_row": 4,
+   "colours": {
+    "1": [
+     255,
+     226,
+     120
+    ],
+    "2": [
+     224,
+     230,
+     240
+    ],
+    "3": [
+     236,
+     170,
+     120
+    ],
+    "you": [
+     255,
+     236,
+     160
+    ],
+    "you_hidden": [
+     120,
+     128,
+     144
+    ]
+   },
+   "shadow": [
+    30,
+    26,
+    20
+   ],
+   "you_shadow": [
+    60,
+    44,
+    20
+   ],
+   "you_hidden_shadow": [
+    20,
+    23,
+    30
+   ]
+  },
+  "balance": {
+   "right_edge": 281,
+   "colour": [
+    255,
+    255,
+    255
+   ],
+   "shadow": [
+    40,
+    40,
+    40
+   ],
+   "M": [
+    244,
+    200,
+    88
+   ],
+   "M_shadow": [
+    60,
+    44,
+    20
+   ],
+   "you_right_edge": 265,
+   "you_hidden": [
+    120,
+    128,
+    144
+   ],
+   "you_hidden_M": [
+    130,
+    110,
+    70
+   ]
+  },
+  "you_rank": {
+   "right_edge": 90,
+   "y": 224,
+   "colour": [
+    170,
+    180,
+    200
+   ],
+   "hidden_text": "-",
+   "hidden_colour": [
+    100,
+    108,
+    124
+   ],
+   "shadow": [
+    20,
+    23,
+    30
+   ]
+  },
+  "toggle": {
+   "button_box": [
+    269,
+    222,
+    281,
+    232
+   ],
+   "textures": "toggle_shown_* while you're on the board, toggle_hidden_* while hidden (eye with red slash). States normal/hover/pressed.",
+   "tooltip_shown": "Hide me from the board",
+   "tooltip_hidden": "Show me on the board",
+   "click": "/marks top optout when shown, /marks top optin when hidden (server decides)"
+  }
+ },
+ "dlg_confirm_panel": {
+  "x": 92,
+  "y": 134,
+  "w": 178,
+  "h": 86,
+  "note": "settled position (open frame 4); everything else in this dialog moves with it during the open/close slide"
+ },
+ "dlg_confirm_ok_normal": {
+  "x": 106,
+  "y": 191,
+  "w": 72,
+  "h": 21
+ },
+ "dlg_confirm_ok_hover": {
+  "x": 106,
+  "y": 191,
+  "w": 72,
+  "h": 21
+ },
+ "dlg_confirm_ok_pressed": {
+  "x": 106,
+  "y": 191,
+  "w": 72,
+  "h": 21
+ },
+ "dlg_confirm_ok_disabled": {
+  "x": 106,
+  "y": 191,
+  "w": 72,
+  "h": 21
+ },
+ "dlg_confirm_cancel_normal": {
+  "x": 184,
+  "y": 191,
+  "w": 71,
+  "h": 20
+ },
+ "dlg_confirm_cancel_hover": {
+  "x": 184,
+  "y": 191,
+  "w": 71,
+  "h": 20
+ },
+ "dlg_confirm_cancel_pressed": {
+  "x": 184,
+  "y": 191,
+  "w": 71,
+  "h": 20
+ },
+ "dlg_confirm_cancel_disabled": {
+  "x": 184,
+  "y": 191,
+  "w": 71,
+  "h": 20
+ },
+ "dlg_note_panel": {
+  "x": 92,
+  "y": 128,
+  "w": 178,
+  "h": 96,
+  "note": "settled position (open frame 4); everything else in this dialog moves with it during the open/close slide"
+ },
+ "dlg_note_ok_normal": {
+  "x": 106,
+  "y": 195,
+  "w": 72,
+  "h": 21
+ },
+ "dlg_note_ok_hover": {
+  "x": 106,
+  "y": 195,
+  "w": 72,
+  "h": 21
+ },
+ "dlg_note_ok_pressed": {
+  "x": 106,
+  "y": 195,
+  "w": 72,
+  "h": 21
+ },
+ "dlg_note_ok_disabled": {
+  "x": 106,
+  "y": 195,
+  "w": 72,
+  "h": 21
+ },
+ "dlg_note_cancel_normal": {
+  "x": 184,
+  "y": 195,
+  "w": 71,
+  "h": 20
+ },
+ "dlg_note_cancel_hover": {
+  "x": 184,
+  "y": 195,
+  "w": 71,
+  "h": 20
+ },
+ "dlg_note_cancel_pressed": {
+  "x": 184,
+  "y": 195,
+  "w": 71,
+  "h": 20
+ },
+ "dlg_note_cancel_disabled": {
+  "x": 184,
+  "y": 195,
+  "w": 71,
+  "h": 20
+ },
+ "dlg_amount_panel": {
+  "x": 92,
+  "y": 124,
+  "w": 178,
+  "h": 106,
+  "note": "settled position (open frame 4); everything else in this dialog moves with it during the open/close slide"
+ },
+ "dlg_amount_ok_normal": {
+  "x": 106,
+  "y": 201,
+  "w": 72,
+  "h": 21
+ },
+ "dlg_amount_ok_hover": {
+  "x": 106,
+  "y": 201,
+  "w": 72,
+  "h": 21
+ },
+ "dlg_amount_ok_pressed": {
+  "x": 106,
+  "y": 201,
+  "w": 72,
+  "h": 21
+ },
+ "dlg_amount_ok_disabled": {
+  "x": 106,
+  "y": 201,
+  "w": 72,
+  "h": 21
+ },
+ "dlg_amount_cancel_normal": {
+  "x": 184,
+  "y": 201,
+  "w": 71,
+  "h": 20
+ },
+ "dlg_amount_cancel_hover": {
+  "x": 184,
+  "y": 201,
+  "w": 71,
+  "h": 20
+ },
+ "dlg_amount_cancel_pressed": {
+  "x": 184,
+  "y": 201,
+  "w": 71,
+  "h": 20
+ },
+ "dlg_amount_cancel_disabled": {
+  "x": 184,
+  "y": 201,
+  "w": 71,
+  "h": 20
+ },
+ "dlg_amount_minus_normal": {
+  "x": 114,
+  "y": 145,
+  "w": 17,
+  "h": 17
+ },
+ "dlg_amount_minus_hover": {
+  "x": 114,
+  "y": 145,
+  "w": 17,
+  "h": 17
+ },
+ "dlg_amount_minus_pressed": {
+  "x": 114,
+  "y": 145,
+  "w": 17,
+  "h": 17
+ },
+ "dlg_amount_minus_disabled": {
+  "x": 114,
+  "y": 145,
+  "w": 17,
+  "h": 17
+ },
+ "dlg_amount_plus_normal": {
+  "x": 228,
+  "y": 145,
+  "w": 17,
+  "h": 17
+ },
+ "dlg_amount_plus_hover": {
+  "x": 228,
+  "y": 145,
+  "w": 17,
+  "h": 17
+ },
+ "dlg_amount_plus_pressed": {
+  "x": 228,
+  "y": 145,
+  "w": 17,
+  "h": 17
+ },
+ "dlg_amount_plus_disabled": {
+  "x": 228,
+  "y": 145,
+  "w": 17,
+  "h": 17
+ },
+ "dlg_amount_quick_10_normal": {
+  "x": 107,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_10_hover": {
+  "x": 107,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_10_pressed": {
+  "x": 107,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_10_disabled": {
+  "x": 107,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_100_normal": {
+  "x": 144,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_100_hover": {
+  "x": 144,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_100_pressed": {
+  "x": 144,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_100_disabled": {
+  "x": 144,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_1k_normal": {
+  "x": 181,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_1k_hover": {
+  "x": 181,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_1k_pressed": {
+  "x": 181,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_1k_disabled": {
+  "x": 181,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_all_normal": {
+  "x": 218,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_all_hover": {
+  "x": 218,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_all_pressed": {
+  "x": 218,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_quick_all_disabled": {
+  "x": 218,
+  "y": 165,
+  "w": 35,
+  "h": 14
+ },
+ "dlg_amount_focus": {
+  "x": 132,
+  "y": 144,
+  "w": 94,
+  "h": 18,
+  "note": "gold ring while the field has focus"
+ },
+ "dialogs": {
+  "note": "B1 confirm, B1 confirm with the notes line, B2 amount. Drawn over the Bank screen, on their own layer, above everything. All text is MC font. Positions are the settled frame; add open_dy[frame] to every y while opening/closing.",
+  "backdrop": {
+   "colour": [
+    8,
+    10,
+    16
+   ],
+   "alpha_by_frame": [
+    0,
+    60,
+    110,
+    140,
+    150
+   ],
+   "note": "fill the whole window, not just the 360x292 screen"
+  },
+  "open_dy": [
+   6,
+   3,
+   1,
+   0,
+   0
+  ],
+  "frame_ms": 45,
+  "note_anim": "Open: frames 1,2,3,4 (45ms each), backdrop alpha and dy from the tables. Close: 3,2,1,0. Never scale the panel.",
+  "title": {
+   "centre_x": 179.5,
+   "y_offset_from_panel_top": 6,
+   "colour": [
+    255,
+    236,
+    160
+   ],
+   "shadow": [
+    70,
+    52,
+    24
+   ],
+   "texts": {
+    "confirm": "Confirm",
+    "amount": "Withdraw / Pay / Set bounty"
+   }
+  },
+  "confirm": {
+   "boxes": {
+    "panel": [
+     92,
+     134,
+     267,
+     217
+    ],
+    "well": [
+     101,
+     154,
+     258,
+     181
+    ],
+    "ok": [
+     106,
+     191,
+     70,
+     19
+    ],
+    "cancel": [
+     184,
+     191,
+     70,
+     19
+    ]
+   },
+   "line1": {
+    "centre_x": 179.5,
+    "y": 159,
+    "colour": [
+     255,
+     255,
+     255
+    ],
+    "shadow": [
+     62,
+     62,
+     62
+    ]
+   },
+   "line2": {
+    "centre_x": 179.5,
+    "y": 169,
+    "colour": [
+     160,
+     170,
+     190
+    ],
+    "shadow": [
+     20,
+     23,
+     30
+    ]
+   }
+  },
+  "confirm_note": {
+   "boxes": {
+    "panel": [
+     92,
+     128,
+     267,
+     221
+    ],
+    "well": [
+     101,
+     148,
+     258,
+     185
+    ],
+    "ok": [
+     106,
+     195,
+     70,
+     19
+    ],
+    "cancel": [
+     184,
+     195,
+     70,
+     19
+    ]
+   },
+   "line1": {
+    "y": 153
+   },
+   "line2": {
+    "y": 163
+   },
+   "line3": {
+    "text": "Notes drop into your grave.",
+    "y": 173,
+    "colour": [
+     255,
+     206,
+     110
+    ],
+    "shadow": [
+     70,
+     52,
+     24
+    ]
+   }
+  },
+  "amount": {
+   "boxes": {
+    "panel": [
+     92,
+     124,
+     267,
+     227
+    ],
+    "field": [
+     133,
+     145,
+     224,
+     160
+    ],
+    "minus": [
+     114,
+     145,
+     16,
+     16
+    ],
+    "plus": [
+     228,
+     145,
+     16,
+     16
+    ],
+    "quick": [
+     107,
+     165,
+     34,
+     13,
+     3
+    ],
+    "line_y": 186,
+    "ok": [
+     106,
+     201,
+     70,
+     19
+    ],
+    "cancel": [
+     184,
+     201,
+     70,
+     19
+    ]
+   },
+   "field_text": {
+    "centre_x": 179.0,
+    "y": 150,
+    "number": [
+     255,
+     255,
+     255
+    ],
+    "M": [
+     244,
+     200,
+     88
+    ]
+   },
+   "quick_labels": [
+    "+10",
+    "+100",
+    "+1k",
+    "All"
+   ],
+   "line": {
+    "centre_x": 179.5,
+    "y": 183,
+    "normal": [
+     160,
+     170,
+     190
+    ],
+    "normal_shadow": [
+     20,
+     23,
+     30
+    ],
+    "low": [
+     255,
+     110,
+     96
+    ],
+    "low_shadow": [
+     60,
+     18,
+     14
+    ],
+    "low_text": "Not enough Marks."
+   }
+  },
+  "button_labels": {
+   "ok_gold": {
+    "colour": [
+     60,
+     36,
+     10
+    ],
+    "shadow": [
+     255,
+     236,
+     160
+    ],
+    "disabled": [
+     46,
+     38,
+     26
+    ],
+    "disabled_shadow": [
+     130,
+     112,
+     80
+    ]
+   },
+   "cancel_steel": {
+    "colour": [
+     255,
+     255,
+     255
+    ],
+    "hover": [
+     236,
+     240,
+     248
+    ],
+    "shadow": [
+     62,
+     62,
+     62
+    ]
+   },
+   "texts": {
+    "confirm_ok": "Confirm",
+    "amount_ok": "OK",
+    "cancel": "Cancel"
+   },
+   "note": "labels centred on their button (box x + w/2, y + h/2 - 3); +1px y when pressed"
+  }
+ }
+}

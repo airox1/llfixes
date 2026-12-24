@@ -415,6 +415,7 @@ public final class HudPreview {
         else if (sc.equals("trade3")) trade3(out, Path.of(args[4]), Path.of(args[5]), Path.of(args[6]));
         else if (sc.equals("trade4")) trade4(out, Path.of(args[4]), Path.of(args[5]));
         else if (sc.equals("trade5")) trade5(out, Path.of(args[4]), Path.of(args[5]));
+        else if (sc.equals("bank1")) bank1(out);
         else if (sc.equals("items")) items(out, args[4].split(","));
         else if (sc.equals("trade2")) trade2(out, Path.of(args[4]), Path.of(args[5]), mc);
     }
@@ -731,6 +732,50 @@ public final class HudPreview {
             v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 10000 + (Long) shots[k][4]);
             ImageIO.write(img, "png", out.resolve("w" + k + ".png").toFile());
         }
+    }
+
+    static final String BANK_MODEL = "{'v':2,'screen':'bank','state':'ok','view':'overview','tab':null,'balance':12480,'balanceText':'12,480',"
+            + "'tabs':[{'id':'notes','label':'Notes','state':'ok'},{'id':'pay','label':'Pay','state':'ok'},{'id':'history','label':'History','state':'ok'},{'id':'top','label':'Top','state':'ok'}],"
+            + "'overviewButton':{'id':'overview','state':'active','tooltip':'Overview'},"
+            + "'overview':{'today':{'earned':184,'spent':40},'streak':{'day':11,'today':25},"
+            + "'bars':[{'id':'active','label':'Active play','used':64,'limit':120,'unit':'min','state':'green'},{'id':'afk','label':'AFK time','used':50,'limit':60,'unit':'min','state':'amber'},"
+            + "{'id':'sold_today','label':'Sold today','used':800,'limit':800,'unit':'M','state':'red'},{'id':'sold_week','label':'Sold this week','used':2100,'limit':5000,'unit':'M','state':'green'}]}}";
+
+    static void bankShot(Path out, String name, com.google.gson.JsonObject m, com.google.gson.JsonObject notice, int scale, int mx, int my, long[] times, String[] tabs) throws Exception {
+        int W = 380, H = 300;
+        llmarks.client.ui.BankView v = new llmarks.client.ui.BankView(layout("bank"), (a, f) -> {});
+        BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+        Canvas scratch = new Canvas(new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB), scale);
+        int ox = Math.round((W - 360) / 2f), oy = Math.round((H - 292) / 2f);
+        if (m != null) { v.render(scratch, W, H, -1000, -1000, 10000); v.setModel(m.deepCopy()); }
+        if (notice != null) v.setNotice(notice, null);
+        v.render(scratch, W, H, -1000, -1000, 10000);
+        for (int i = 0; tabs != null && i < tabs.length; i++) { // switch to these tabs, one after another
+            com.google.gson.JsonObject m2 = m.deepCopy();
+            if (tabs[i] == null) { m2.addProperty("view", "overview"); m2.add("tab", com.google.gson.JsonNull.INSTANCE); }
+            else { m2.addProperty("view", "tab"); m2.addProperty("tab", tabs[i]); }
+            v.render(scratch, W, H, -1000, -1000, 10000 + i * 1000);
+            v.setModel(m2);
+        }
+        long t0 = 10000 + (tabs == null ? 0 : (tabs.length - 1) * 1000);
+        for (int k = 0; k < times.length; k++) {
+            Canvas c = new Canvas(img, scale);
+            c.g.setColor(new Color(0x1E2028)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+            v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, t0 + times[k]);
+            ImageIO.write(img, "png", out.resolve(name + (times.length > 1 ? "_" + k : "") + ".png").toFile());
+        }
+    }
+
+    // Bank part 1: Overview, balance, tabs (switch frames), message strip, tooltips, loading.
+    static void bank1(Path out) throws Exception {
+        com.google.gson.JsonObject m = J(BANK_MODEL);
+        bankShot(out, "overview", m, null, 2, -1, -1, new long[]{2000}, null);
+        bankShot(out, "overview_s3", m, null, 3, -1, -1, new long[]{2000}, null);
+        bankShot(out, "loading", null, null, 2, -1, -1, new long[]{0}, null);
+        bankShot(out, "switch", m, null, 3, -1, -1, new long[]{0, 25, 75, 130, 300}, new String[]{null, "pay"});
+        bankShot(out, "strip", m, J("{'kind':'ok','text':'Deposited 500 M.'}"), 2, 70, 154, new long[]{800}, null);
+        com.google.gson.JsonObject big = m.deepCopy(); big.addProperty("balance", 12480000);
+        bankShot(out, "bigbalance", big, J("{'kind':'err','text':'Not enough Marks.'}"), 2, 170, 118, new long[]{800}, null);
     }
 
     // A row of item icons on slots at GUI 3, to check icons look as in the inventory / JEI.

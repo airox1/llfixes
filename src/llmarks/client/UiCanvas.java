@@ -10,4 +10,8 @@ final class UiCanvas {
     static HudCanvas of(GuiGraphics g) {
         return llmarks.client.hud.MarksHud.canvas(g);
     }
+
+    static HudCanvas of(GuiGraphics g, int scale) {
+        return llmarks.client.hud.ToastEngine.canvas(g).atScale(scale);
+    }
 }
