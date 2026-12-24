@@ -1,0 +1,9 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "llbuild.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["BlockDropsMixin", "FlowingFluidMixin", "RandomTickMixin", "FireMixin", "EndermanTakeMixin", "BreakDoorMixin", "CreateBreakMixin"],
+  "client": ["ItemRendererMixin"],
+  "injectors": { "defaultRequire": 0 }
+}

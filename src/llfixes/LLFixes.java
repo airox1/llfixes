@@ -24,7 +24,9 @@ public final class LLFixes {
         modBus.addListener(MarksNet::register);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, llmarks.MarksConfig.SPEC);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> MarksBridge.onLogout(e.getEntity().getUUID()));
-        if (!FMLEnvironment.dist.isClient()) return; // server side: no maps to copy, no screens
+        llbuild.BuildOnly.init(modBus);
+        if (!FMLEnvironment.dist.isClient()) return;
+        llbuild.client.BuildOnlyClient.init(modBus); // server side: no maps to copy, no screens
         llmarks.client.ClientEntry.init(modBus, container);
         try {
             MapMigration.run(FMLPaths.GAMEDIR.get(), msg -> System.out.println("[llfixes/map] " + msg));

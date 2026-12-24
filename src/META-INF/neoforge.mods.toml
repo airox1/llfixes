@@ -13,6 +13,7 @@ Small fixes for the Live and Let modpack (NeoForge 1.21.1):
 - JEI "+" recipe transfer works in the AE2 ME Crafting Terminal (Ctrl+click also queues missing items for autocrafting) and Pattern Encoding Terminal (crafting and processing patterns).
 - One-time copy of Xaero map data from the old server address (client only, never deletes anything).
 - The link for the Live and Let SMP Marks screens (server and client).
+- Build-only blocks for the Marks Builder: placed and mined by hand, nothing else.
 '''
 displayTest="IGNORE_ALL_VERSION"
 
@@ -21,6 +22,9 @@ config="llsoulfix.mixins.json"
 
 [[mixins]]
 config="llmarks.mixins.json"
+
+[[mixins]]
+config="llbuild.mixins.json"
 
 [[dependencies.llfixes]]
 modId="minecraft"

@@ -5,5 +5,9 @@
   "llfixes.configuration.showMarksBalance": "Show Marks balance",
   "llfixes.configuration.showMarksBalance.tooltip": "Always, on change (a few seconds after it changes) or off.",
   "llfixes.configuration.marksToasts": "Marks toasts",
-  "llfixes.configuration.marksToasts.tooltip": "Show Marks messages as toasts, or as chat lines only."
+  "llfixes.configuration.marksToasts.tooltip": "Show Marks messages as toasts, or as chat lines only.",
+  "item.llfixes.build_only_block": "Build-only block",
+  "item.llfixes.build_only_block.of": "%s (Build-only)",
+  "item.llfixes.build_only_block.unknown": "Unknown block",
+  "item.llfixes.build_only_block.tip": "Builder's stock: for building only. Can't be crafted with, used or broken by machines."
 }
