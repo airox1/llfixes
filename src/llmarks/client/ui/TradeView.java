@@ -239,7 +239,7 @@ public class TradeView {
     void drawTitleAndBalance(HudCanvas c, long now) {
         JsonObject text = L.obj("text");
         JsonObject t = text.getAsJsonObject("title");
-        Layout.textCentred(c, str(model, "title", "Marks Exchange"), ox + Layout.f(t, "cx", 179), oy + Layout.f(t, "cy", 35),
+        Layout.textCentred(c, str(model, "title", "Marks Exchange"), ox + Layout.f(t, "cx", 170), oy + Layout.f(t, "cy", 35),
                 Layout.rgb(t, "col", 0xFADE96), Layout.rgb(t, "shadow", 0x28160A));
         JsonObject b = text.getAsJsonObject("balance");
         String bal = Anim.commas(shownBalance(now));
@@ -1265,12 +1265,18 @@ public class TradeView {
 
     void drawEmptyPlate(HudCanvas c) {
         JsonObject p = L.obj("empty_plate");
-        int w = Math.max(110, c.width(emptyText) + 20), h = Layout.i(p, "h", 53);
         int cx = Layout.i(p, "x", 67) + Layout.i(p, "w", 113) / 2;
+        // Fit inside the grid (Dec 27: the Favourites hint ran over the frame): wrap to 2 lines at most.
+        java.util.List<String> lines = wrap(c, emptyText, 136, 2);
+        int tw = 0; for (String s : lines) tw = Math.max(tw, c.width(s));
+        int w = Math.max(110, tw + 20), h = Layout.i(p, "h", 53);
         int x = cx - w / 2, y = Layout.i(p, "y", 115);
-        if (!emptySearch) h = 28;
-        L.nine(c, "empty_plate", ox + x, oy + y, w, h, 5);
-        Layout.textCentred(c, emptyText, ox + cx, oy + y + (emptySearch ? 13 : h / 2f), Anim.rgb(236, 214, 172), Anim.rgb(70, 44, 22));
+        if (!emptySearch) h = 18 + 10 * lines.size();
+        else if (lines.size() > 1) { y -= 10; h += 10; }   // two lines: grow upward, the Clear button stays put
+        L.nine(c, "empty_plate", ox + x, oy + y, w, h, 8);   // 8 keeps the inner rim in the corners (5 repeated it mid-plate)
+        float ty = emptySearch ? 13 : h / 2f - 5 * (lines.size() - 1);
+        for (int i = 0; i < lines.size(); i++)
+            Layout.textCentred(c, lines.get(i), ox + cx, oy + y + ty + 10 * i, Anim.rgb(236, 214, 172), Anim.rgb(70, 44, 22));
         if (emptySearch) {
             boolean hov = over("clear_btn_normal");
             String st = "clear".equals(pressed) ? "clear_btn_pressed" : hov ? "clear_btn_hover" : "clear_btn_normal";
@@ -1279,6 +1285,22 @@ public class TradeView {
             Layout.textCentred(c, "Clear search", ox + Layout.i(b, "x", 81) + Layout.i(b, "w", 83) / 2f,
                     oy + Layout.i(b, "y", 139) + 8 + ("clear".equals(pressed) ? 1 : 0), Anim.rgb(236, 214, 172), Anim.rgb(70, 44, 22));
         }
+    }
+
+    // Word wrap to maxW pixels, at most maxLines (the last line is cut with "..." if it still doesn't fit).
+    static java.util.List<String> wrap(HudCanvas c, String s, int maxW, int maxLines) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : s.split(" ")) {
+            String t = line.length() == 0 ? word : line + " " + word;
+            if (c.width(t) <= maxW || line.length() == 0) { line.setLength(0); line.append(t); continue; }
+            out.add(line.toString()); line.setLength(0); line.append(word);
+        }
+        if (line.length() > 0) out.add(line.toString());
+        while (out.size() > maxLines) { String last = out.remove(out.size() - 1); out.set(out.size() - 1, out.get(out.size() - 1) + " " + last); }
+        String last = out.get(out.size() - 1);
+        if (c.width(last) > maxW) { while (last.length() > 1 && c.width(last + "...") > maxW) last = last.substring(0, last.length() - 1); out.set(out.size() - 1, last.trim() + "..."); }
+        return out;
     }
 
     // "1.5 M each" or "1 M per 20 items" (the real charge is always worked out on the server)

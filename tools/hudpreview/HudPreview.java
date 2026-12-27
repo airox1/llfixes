@@ -594,7 +594,7 @@ public final class HudPreview {
     static void trade1(Path out, Path sample) throws Exception {
         com.google.gson.JsonObject env = json(sample);
         com.google.gson.JsonObject model = env.getAsJsonObject("model");
-        String[][] shots = {{"sell", "2", "-1", "-1", "side:all"}, {"buy", "2", "-1", "-1", "side:all"}, {"sell", "3", "-1", "-1", "top:ores"}, {"sell", "2", "205", "60", "side:all"}};
+        String[][] shots = {{"sell", "2", "-1", "-1", "side:all"}, {"buy", "2", "-1", "-1", "side:all"}, {"sell", "3", "-1", "-1", "top:ores"}, {"sell", "2", "205", "60", "side:all"}, {"sell", "2", "-1", "-1", "side:favs"}, {"sell", "3", "-1", "-1", "side:favs"}, {"sell", "2", "-1", "-1", "side:all"}};
         for (int k = 0; k < shots.length; k++) {
             int scale = Integer.parseInt(shots[k][1]);
             int W = 360, H = 250;
@@ -609,7 +609,10 @@ public final class HudPreview {
             }
             llmarks.client.ui.TradeView v = new llmarks.client.ui.TradeView(layout("trade"), (a, f) -> {}, STAND_IN);
             v.setModel(m);
+            java.nio.file.Path catP = sample.resolveSibling("trader-catalog-" + shots[k][0] + ".json");
+            if (java.nio.file.Files.exists(catP)) { com.google.gson.JsonObject ce = json(catP); v.setCatalog(shots[k][0], ce.has("rows") ? ce : ce.getAsJsonObject("env")); }
             v.setOpenTab(shots[k][4]);
+            if (k == 6) v.previewState("enchanted netherite pickaxe", "az", 0);
             BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
             Canvas c = new Canvas(img, scale);
             c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
