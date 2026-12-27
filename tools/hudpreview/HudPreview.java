@@ -420,6 +420,7 @@ public final class HudPreview {
         else if (sc.equals("bounty")) bounty(out);
         else if (sc.equals("toasts")) toasts(out);
         else if (sc.equals("trade1")) trade1(out, Path.of(args[4]));
+        else if (sc.equals("tabanim")) tabanim(out, Path.of(args[4]));
         else if (sc.equals("trade3")) trade3(out, Path.of(args[4]), Path.of(args[5]), Path.of(args[6]));
         else if (sc.equals("trade4")) trade4(out, Path.of(args[4]), Path.of(args[5]));
         else if (sc.equals("trade5")) trade5(out, Path.of(args[4]), Path.of(args[5]));
@@ -620,6 +621,31 @@ public final class HudPreview {
             int mx = Integer.parseInt(shots[k][2]), my = Integer.parseInt(shots[k][3]);
             v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 0);
             ImageIO.write(img, "png", out.resolve("t" + k + ".png").toFile());
+        }
+    }
+
+    // Tab switch animation frames: a top tab (Ores -> Combat) and a side tab (All -> Favourites), every 15 ms.
+    static void tabanim(Path out, Path sample) throws Exception {
+        com.google.gson.JsonObject env = json(sample);
+        String[][] runs = {{"top:tech", "top:blocks", "a"}, {"side:all", "side:favs", "b"}};
+        for (String[] r : runs) {
+            com.google.gson.JsonObject m = env.getAsJsonObject("model").deepCopy();
+            m.addProperty("mode", "sell");
+            llmarks.client.ui.TradeView v = new llmarks.client.ui.TradeView(layout("trade"), (a2, f) -> {}, STAND_IN);
+            v.setModel(m);
+            java.nio.file.Path catP = sample.resolveSibling("trader-catalog-sell.json");
+            com.google.gson.JsonObject ce = json(catP); v.setCatalog("sell", ce.has("rows") ? ce : ce.getAsJsonObject("env"));
+            v.setOpenTab(r[0]);
+            int W = 360, H = 250, scale = 3;
+            for (int f = -1; f <= 20; f++) {
+                long t = f < 0 ? 1985 : 2000 + f * 15L;
+                if (f == 0) v.previewTab(r[1], 2000);
+                BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+                Canvas c = new Canvas(img, scale);
+                c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+                v.render(c, W, H, -1000, -1000, t);
+                ImageIO.write(img, "png", out.resolve(r[2] + (f < 0 ? "pre" : String.format("%02d", f)) + ".png").toFile());
+            }
         }
     }
 

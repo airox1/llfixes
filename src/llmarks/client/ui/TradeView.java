@@ -93,6 +93,7 @@ public class TradeView {
         drawTitleAndBalance(c, now);
         drawSearch(c);
         drawGrid(c, now);
+        drawGridVeil(c);
         drawScrollbar(c);
         drawButtons(c, now);
         sw = screenW;
@@ -134,24 +135,84 @@ public class TradeView {
         return !sell() && openTab.equals("side:builder");
     }
 
-    void drawTopTabs(HudCanvas c) {
-        if (weeklyTab()) { drawWeeklyPlaque(c); return; }
-        JsonArray tabs = topTabs();
-        JsonArray slots = L.arr("tab_icon_slots");
-        int open = -1;
-        for (int i = 0; i < Math.min(6, tabs.size()); i++) {
-            String id = str(tabs.get(i).getAsJsonObject(), "id", "");
-            if (openTab.equals("top:" + id)) {
-                open = i;
-                continue;
+    // Tab switch (the Dec 19 handoff design): each tab's "open amount" eases 45% a frame (30 ms) toward 0 or 1, drawn as the
+    // open texture over the closed one at that alpha, so the old tab fades shut while the new one fades open (about 120 ms).
+    // Once the new tab has settled its icon pops up 1 px for 60 ms (the *_open_pop texture). Spam clicks just retarget the easing.
+    final java.util.Map<String, Float> tabAmt = new java.util.HashMap<>();
+    long tabAnimAt = 0, popStart = -1, gridSwitchAt = -1;
+    String popTab = null;
+    static final long POP_MS = 60, VEIL_MS = 150;
+
+    void stepTabs() {
+        boolean first = tabAnimAt == 0;
+        float k = first ? 1f : (float) (1 - Math.pow(0.55, Math.min(50, Math.max(0, now - tabAnimAt)) / 30.0));   // dt capped so a slow frame doesn't skip the fade
+        tabAnimAt = now;
+        java.util.Set<String> keys = new java.util.HashSet<>(tabAmt.keySet());
+        keys.add(openTab);
+        for (String key : keys) {
+            float target = key.equals(openTab) ? 1f : 0f, v = tabAmt.getOrDefault(key, first ? target : 0f);
+            v += (target - v) * k;
+            if (Math.abs(target - v) < 0.02f) {
+                if (target == 1f && v != 1f && popTab == null && !first) { popTab = key; popStart = now; }
+                v = target;
             }
-            L.place(c, "tab_" + i + "_closed", ox, oy);
-            icon(c, tabs.get(i).getAsJsonObject(), slots, i, 0);
+            tabAmt.put(key, v);
         }
-        if (open >= 0) {
-            L.place(c, "tab_" + open + "_open", ox, oy);
-            icon(c, tabs.get(open).getAsJsonObject(), slots, open, 0);
+        if (popTab != null && (!popTab.equals(openTab) || now - popStart >= POP_MS)) popTab = null;
+    }
+
+    float tabAmount(String key) {
+        Float v = tabAmt.get(key);
+        return v == null ? (key.equals(openTab) ? 1f : 0f) : v;
+    }
+
+    // One row of tabs: closed ones first, then every tab that is partly or fully open, least open first (the open one on top).
+    void drawTabRow(HudCanvas c, JsonArray tabs, int max, String prefix, String keyPrefix, JsonArray slots) {
+        int n = Math.min(max, tabs.size());
+        java.util.List<Integer> opening = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            JsonObject t = tabs.get(i).getAsJsonObject();
+            float a = tabAmount(keyPrefix + str(t, "id", ""));
+            if (a < 1f) {
+                L.place(c, prefix + i + "_closed", ox, oy);
+                icon(c, t, slots, i, 0);
+                if (a <= 0f && "locked".equals(str(t, "state", "ok"))) { // greyed: the server has it switched off
+                    JsonObject o = L.obj(prefix + i + "_closed");
+                    c.layer(250);
+                    c.fill(ox + Layout.i(o, "x", 12) + 2, oy + Layout.i(o, "y", 70) + 2, Layout.i(o, "w", 30) - 4, Layout.i(o, "h", 28) - 4, 0x8C140C06);
+                    c.endLayer();
+                }
+            }
+            if (a > 0f) opening.add(i);
         }
+        opening.sort(java.util.Comparator.comparingDouble(i -> tabAmount(keyPrefix + str(tabs.get(i).getAsJsonObject(), "id", ""))));
+        for (int i : opening) {
+            JsonObject t = tabs.get(i).getAsJsonObject();
+            String key = keyPrefix + str(t, "id", "");
+            float a = tabAmount(key);
+            boolean pop = key.equals(popTab);
+            String tex = prefix + i + (pop && L.has(prefix + i + "_open_pop") ? "_open_pop" : "_open");
+            L.place(c, tex, ox, oy, 0, 0, a);
+            if (a >= 0.5f) icon(c, t, slots, i, pop ? -1 : 0);
+        }
+    }
+
+    void drawTopTabs(HudCanvas c) {
+        stepTabs();
+        if (weeklyTab()) { drawWeeklyPlaque(c); return; }
+        drawTabRow(c, topTabs(), 6, "tab_", "top:", L.arr("tab_icon_slots"));
+    }
+
+    // The grid's new contents come in under a dark veil that lifts over 150 ms with the tab fade (items themselves can't fade).
+    void drawGridVeil(HudCanvas c) {
+        if (gridSwitchAt < 0) return;
+        float t = (now - gridSwitchAt) / (float) VEIL_MS;
+        if (t >= 1f) { gridSwitchAt = -1; return; }
+        float e = 1 - (1 - t) * (1 - t);   // ease out
+        int alpha = Math.round(0xB0 * (1 - e));
+        c.layer(260);
+        c.fill(ox + slotX(0), oy + slotY(0), COLS * 18, ROWS * 18, (alpha << 24) | 0x1E120A);
+        c.endLayer();
     }
 
     void icon(HudCanvas c, JsonObject tab, JsonArray slots, int i, int dy) {
@@ -162,28 +223,7 @@ public class TradeView {
     }
 
     void drawSideTabs(HudCanvas c) {
-        JsonArray tabs = sideTabs();
-        JsonArray slots = L.arr("side_tab_icon_slots");
-        int open = -1;
-        for (int i = 0; i < Math.min(4, tabs.size()); i++) {
-            String id = str(tabs.get(i).getAsJsonObject(), "id", "");
-            if (openTab.equals("side:" + id)) {
-                open = i;
-                continue;
-            }
-            L.place(c, "side_tab_" + i + "_closed", ox, oy);
-            icon(c, tabs.get(i).getAsJsonObject(), slots, i, 0);
-            if ("locked".equals(str(tabs.get(i).getAsJsonObject(), "state", "ok"))) { // greyed: the server has it switched off
-                JsonObject o = L.obj("side_tab_" + i + "_closed");
-                c.layer(250);
-                c.fill(ox + Layout.i(o, "x", 12) + 2, oy + Layout.i(o, "y", 70) + 2, Layout.i(o, "w", 30) - 4, Layout.i(o, "h", 28) - 4, 0x8C140C06);
-                c.endLayer();
-            }
-        }
-        if (open >= 0) {
-            L.place(c, "side_tab_" + open + "_open", ox, oy);
-            icon(c, tabs.get(open).getAsJsonObject(), slots, open, 0);
-        }
+        drawTabRow(c, sideTabs(), 4, "side_tab_", "side:", L.arr("side_tab_icon_slots"));
     }
 
     // ---- switch, title, balance ----
@@ -1634,7 +1674,14 @@ public class TradeView {
             openTab = t;
             scroll = 0;
             dirty = true;
+            gridSwitchAt = now;
         }
+    }
+
+    // For the preview tool: click a tab at a given time.
+    public void previewTab(String t, long at) {
+        now = at;
+        setTab(t);
     }
 
     // Typing into the search box (Ctrl+F focuses it; Esc is the screen's close).
