@@ -106,8 +106,13 @@ public final class ItemTips {
             e.getToolTip().add(col("Hold Shift for value", DARK));
             return;
         }
+        // cheap items come as 1 M per N (vper / pper above 1): "Value: 1 M per 3"
         MutableComponent line = col("Value: ", GREY).append(col(llmarks.client.hud.Anim.commas(v[0]) + " M", GOLD));
-        if (v[1] > 0) line.append(col(" \u00b7 Trader pays ", GREY)).append(col(llmarks.client.hud.Anim.commas(v[1]) + " M", GOLD));
+        if (v[2] > 1) line.append(col(" per " + llmarks.client.hud.Anim.commas(v[2]), GREY));
+        if (v[1] > 0) {
+            line.append(col(" \u00b7 Trader pays ", GREY)).append(col(llmarks.client.hud.Anim.commas(v[1]) + " M", GOLD));
+            if (v[3] > 1) line.append(col(" per " + llmarks.client.hud.Anim.commas(v[3]), GREY));
+        }
         else line.append(col(" \u00b7 the Trader doesn't buy this", GREY));
         e.getToolTip().add(line);
     }
@@ -140,16 +145,19 @@ public final class ItemTips {
         String hash = cat.has("hash") ? cat.get("hash").getAsString() : "";
         if (!hash.equals(parsedHash)) {
             VALUES.clear();
-            int iv = 1, ip = 2;
+            int iv = 1, ip = 2, ivp = -1, ipp = -1;
             JsonArray cols = cat.has("cols") && cat.get("cols").isJsonArray() ? cat.getAsJsonArray("cols") : new JsonArray();
             for (int i = 0; i < cols.size(); i++) {
                 if ("value".equals(cols.get(i).getAsString())) iv = i;
                 if ("pays".equals(cols.get(i).getAsString())) ip = i;
+                if ("vper".equals(cols.get(i).getAsString())) ivp = i;
+                if ("pper".equals(cols.get(i).getAsString())) ipp = i;
             }
             if (cat.has("rows")) for (JsonElement r : cat.getAsJsonArray("rows")) {
                 JsonArray a = r.getAsJsonArray();
                 try {
-                    VALUES.put(a.get(0).getAsString(), new long[]{a.size() > iv ? a.get(iv).getAsLong() : 0, a.size() > ip ? a.get(ip).getAsLong() : 0});
+                    VALUES.put(a.get(0).getAsString(), new long[]{a.size() > iv ? a.get(iv).getAsLong() : 0, a.size() > ip ? a.get(ip).getAsLong() : 0,
+                            ivp >= 0 && a.size() > ivp ? Math.max(1, a.get(ivp).getAsLong()) : 1, ipp >= 0 && a.size() > ipp ? Math.max(1, a.get(ipp).getAsLong()) : 1});
                 } catch (Exception ignored) {}
             }
             parsedHash = hash;
