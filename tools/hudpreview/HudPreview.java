@@ -428,6 +428,7 @@ public final class HudPreview {
         else if (sc.equals("bank1")) bank1(out);
         else if (sc.equals("stall")) stall(out);
         else if (sc.equals("engraver")) engraver(out);
+        else if (sc.equals("tips")) tips(out);
         else if (sc.equals("bank2")) bank2(out);
         else if (sc.equals("items")) items(out, args[4].split(","));
         else if (sc.equals("trade2")) trade2(out, Path.of(args[4]), Path.of(args[5]), mc);
@@ -687,6 +688,45 @@ public final class HudPreview {
             v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 10000 + (Long) sh[7]);
             ImageIO.write(img, "png", out.resolve(sh[0] + ".png").toFile());
         }
+    }
+
+    // Item tooltips (his spec Dec 28), drawn as ItemTips draws them in the game: frame 2 px, 2 px padding, lines 10 px apart.
+    static void tips(Path out) throws Exception {
+        int W = 240, H = 200, scale = 4;
+        BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+        Canvas c = new Canvas(img, scale);
+        c.g.setColor(new Color(0x5A7A4A)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+        llmarks.client.ui.Layout bank = layout("bank"), trade = layout("trade");
+        Object[][] tts = {
+                {bank, "tooltip_9slice", 7, 4, 4, new String[]{"Bank Note - 7,500 M", "Serial K3QD-9XTW-2MBA", "Right-click the Banker or use /deposit"}, new int[]{0xFFD66E, 0xAAAAAA, 0x808696}},
+                {bank, "tooltip_void_9slice", 7, 4, 50, new String[]{"Void Note", "Already used or not genuine. Worth nothing."}, new int[]{0xFF5555, 0xAAAAAA}},
+                {trade, "tooltip", 16, 4, 82, new String[]{"Oak Planks|| (Build-only)", "Builder's stock: for building only.", "Can't be crafted with, used, or broken", "by machines."}, new int[]{0xFFFFFF, 0xAAAAAA, 0xAAAAAA, 0xAAAAAA}},
+        };
+        for (Object[] t : tts) {
+            llmarks.client.ui.Layout L = (llmarks.client.ui.Layout) t[0];
+            String[] ls = (String[]) t[5]; int[] cs = (int[]) t[6];
+            int tw = 0;
+            for (String l : ls) tw = Math.max(tw, c.width(l.replace("||", "")));
+            int w = tw + 1 + 8, h = 10 * ls.length - 2 + 8, x = (Integer) t[3], y = (Integer) t[4];
+            L.nine(c, (String) t[1], x, y, w, h, 3);
+            for (int i = 0; i < ls.length; i++) {
+                String l = ls[i];
+                if (l.contains("||")) { String[] p2 = l.split("\\|\\|"); c.text(p2[0], x + 4, y + 4 + 10 * i, 0xFF000000 | cs[i]); c.text(p2[1], x + 4 + c.width(p2[0]), y + 4 + 10 * i, 0xFFEC926C); }
+                else c.text(l, x + 4, y + 4 + 10 * i, 0xFF000000 | cs[i]);
+            }
+        }
+        // a vanilla tooltip with the value line (vanilla's own box, drawn here as a stand-in)
+        String[][] vt = {{"Diamond", "Hold Shift for value"}, {"Diamond", "Value: 128 M · Trader pays 64 M"}};
+        for (int k = 0; k < 2; k++) {
+            int x = 4, y = 136 + k * 32, w = Math.max(c.width(vt[k][0]), c.width(vt[k][1])) + 8, h = 26;
+            c.fill(x + 1, y, w - 2, h, 0xF0100010); c.fill(x, y + 1, w, h - 2, 0xF0100010);
+            c.fill(x + 1, y + 1, w - 2, 1, 0xFF5000FF); c.fill(x + 1, y + h - 2, w - 2, 1, 0xFF28007F);
+            c.fill(x + 1, y + 1, 1, h - 2, 0xFF5000FF); c.fill(x + w - 2, y + 1, 1, h - 2, 0xFF28007F);
+            c.text(vt[k][0], x + 4, y + 4, 0xFF55FFFF);
+            if (k == 0) c.text(vt[k][1], x + 4, y + 16, 0xFF787878);
+            else { int xx = x + 4; for (String[] seg : new String[][]{{"Value: ", "AAAAAA"}, {"128 M", "FFD66E"}, {" · Trader pays ", "AAAAAA"}, {"64 M", "FFD66E"}}) { c.text(seg[0], xx, y + 16, 0xFF000000 | Integer.parseInt(seg[1], 16)); xx += c.width(seg[0]); } }
+        }
+        ImageIO.write(img, "png", out.resolve("tips.png").toFile());
     }
 
     // Market stalls (Trade part 6): buyer, owner, setup, Add a trade steps 1 to 3, close confirm; models as zz_marks_ui_stall.js sends.

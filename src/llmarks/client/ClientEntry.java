@@ -21,6 +21,9 @@ public final class ClientEntry {
         ScreenRegistry.register(BankScreen.ID, BankScreen.MODEL_VERSION, BankScreen::new);
         ScreenRegistry.register(StallScreen.ID, StallScreen.MODEL_VERSION, StallScreen::new);
         ScreenRegistry.register(EngraverScreen.ID, EngraverScreen.MODEL_VERSION, EngraverScreen::new);   // Dec 28: rename service
+        // Item tooltips (Dec 28): our skins for notes and build-only blocks, Shift for value on the rest.
+        NeoForge.EVENT_BUS.addListener(ItemTips::onTooltip);
+        NeoForge.EVENT_BUS.addListener(ItemTips::onRender);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingIn);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingOut);
     }
@@ -28,10 +31,12 @@ public final class ClientEntry {
     private static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         MarksClient.reset();
         MarksHud.reset();
+        ItemTips.reset();
         MarksClient.sendHello();
     }
 
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        ItemTips.reset();
         MarksClient.reset();
         MarksHud.reset();
     }
