@@ -411,15 +411,26 @@ public class TradeView {
         return it == null ? 0 : (int) num(it, "max", 0);
     }
 
+    // Whole prices (Dec 28): an item worth under 1 M is traded in lots of N ("1 M per 3 items"), so amounts go in
+    // steps of the lot. The item view carries lot; older servers don't, so it's worked out from the price (1/N).
+    int lot() {
+        JsonObject it = item();
+        if (it == null) return 1;
+        if (it.has("lot")) return Math.max(1, (int) num(it, "lot", 1));
+        double p = num(it, "price", 1);
+        return p > 0 && p < 1 ? (int) Math.max(1, Math.round(1 / p)) : 1;
+    }
+
     int amount() {
         if (selected == null) return 1;
-        return Math.max(1, amounts.getOrDefault(selected, 1));
+        return Math.max(lot(), amounts.getOrDefault(selected, lot()));
     }
 
     void setAmount(int n) {
         if (selected == null) return;
-        int max = Math.max(1, maxAmount());
-        n = Math.max(1, Math.min(max, n));
+        int lot = lot();
+        int max = Math.max(lot, maxAmount() / lot * lot);
+        n = Math.max(lot, Math.min(max, n / lot * lot));
         if (n != amount()) {
             amounts.put(selected, n);
             quoteWanted = true;
@@ -446,8 +457,9 @@ public class TradeView {
         // keep the remembered amount inside what the server allows now (afford / own / today's limit)
         JsonObject it = item();
         if (it != null && selected != null && amounts.containsKey(selected)) {
-            int max = maxAmount();
-            if (max > 0 && amounts.get(selected) > max) amounts.put(selected, max);
+            int max = maxAmount(), lot = lot(), a = amounts.get(selected);
+            if (max > 0 && a > max) a = max;
+            amounts.put(selected, Math.max(lot, a / lot * lot));   // whole lots only
         }
     }
 
@@ -1522,7 +1534,8 @@ public class TradeView {
     public boolean shift, ctrl; // set by the screen before each input call
 
     int step() {
-        return ctrl ? 64 : shift ? 16 : 1;
+        int base = ctrl ? 64 : shift ? 16 : 1, lot = lot();
+        return (base + lot - 1) / lot * lot;   // whole lots: 1 -> one lot, 16 and 64 rounded up to lots
     }
 
     public boolean mouseClicked(double mx, double my, int button) {
