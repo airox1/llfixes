@@ -1,0 +1,202 @@
+{
+"anvil": [
+360,
+150
+],
+"btn_disabled": [
+20,
+20
+],
+"btn_hover": [
+20,
+20
+],
+"btn_normal": [
+20,
+20
+],
+"btn_pressed": [
+20,
+20
+],
+"coin_shim_00": [
+11,
+11
+],
+"coin_shim_01": [
+11,
+11
+],
+"coin_shim_02": [
+11,
+11
+],
+"coin_shim_03": [
+11,
+11
+],
+"coin_shim_04": [
+11,
+11
+],
+"coin_shim_05": [
+11,
+11
+],
+"coin_shim_06": [
+11,
+11
+],
+"coin_shim_07": [
+11,
+11
+],
+"coin_shim_08": [
+11,
+11
+],
+"coin_shim_09": [
+11,
+11
+],
+"coin_shim_10": [
+11,
+11
+],
+"coin_shim_11": [
+11,
+11
+],
+"coin_shim_12": [
+11,
+11
+],
+"coin_shim_13": [
+11,
+11
+],
+"coin_shim_14": [
+11,
+11
+],
+"coin_shim_15": [
+11,
+11
+],
+"icon_clear": [
+13,
+9
+],
+"icon_clear_off": [
+13,
+9
+],
+"icon_hammer": [
+7,
+8
+],
+"icon_hammer_off": [
+7,
+8
+],
+"icon_tag": [
+13,
+9
+],
+"icon_tag_off": [
+13,
+9
+],
+"icon_undo_00": [
+10,
+9
+],
+"icon_undo_01": [
+10,
+9
+],
+"icon_undo_02": [
+10,
+9
+],
+"icon_undo_03": [
+10,
+9
+],
+"icon_undo_04": [
+10,
+9
+],
+"icon_undo_05": [
+10,
+9
+],
+"icon_undo_06": [
+10,
+9
+],
+"icon_undo_07": [
+10,
+9
+],
+"icon_undo_08": [
+10,
+9
+],
+"icon_undo_09": [
+10,
+9
+],
+"icon_undo_10": [
+10,
+9
+],
+"icon_undo_11": [
+10,
+9
+],
+"icon_undo_12": [
+10,
+9
+],
+"icon_undo_off": [
+10,
+9
+],
+"inv_tray": [
+178,
+92
+],
+"marks_coin_small": [
+11,
+11
+],
+"rename_disabled": [
+60,
+20
+],
+"rename_hover": [
+60,
+20
+],
+"rename_normal": [
+60,
+20
+],
+"rename_poor": [
+60,
+20
+],
+"rename_pressed": [
+60,
+20
+],
+"slot_hover": [
+16,
+16
+],
+"slot_picked": [
+18,
+18
+]
+}

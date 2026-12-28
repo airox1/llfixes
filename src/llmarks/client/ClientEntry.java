@@ -20,6 +20,7 @@ public final class ClientEntry {
         ScreenRegistry.register(TradeScreen.ID, TradeScreen.MODEL_VERSION, TradeScreen::new);
         ScreenRegistry.register(BankScreen.ID, BankScreen.MODEL_VERSION, BankScreen::new);
         ScreenRegistry.register(StallScreen.ID, StallScreen.MODEL_VERSION, StallScreen::new);
+        ScreenRegistry.register(EngraverScreen.ID, EngraverScreen.MODEL_VERSION, EngraverScreen::new);   // Dec 28: rename service
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingIn);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingOut);
     }

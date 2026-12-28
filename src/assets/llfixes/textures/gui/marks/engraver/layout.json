@@ -1,0 +1,16 @@
+{
+ "note": "Engraver (rename service). Positions on the 360x150 anvil texture; the inventory tray hangs 6 px under the feet. From the approved design (main channel ui/engraver/engraver-ui.py); the final export keeps these names.",
+ "content": {"x0": 3, "y0": 15, "x1": 339, "y1": 221},
+ "anvil": {"x": 0, "y": 0},
+ "slot_in": {"x": 132, "y": 20, "w": 18, "h": 18},
+ "field": {"x": 158, "y": 21, "w": 119, "h": 15, "text_x": 4, "text_y": 5, "caret": [224, 224, 224]},
+ "slot_out": {"x": 302, "y": 20, "w": 18, "h": 18},
+ "btn_tag": {"x": 132, "y": 42, "w": 18, "h": 18, "icon": [2, 4]},
+ "btn_clear": {"x": 156, "y": 42, "w": 18, "h": 18, "icon": [2, 4]},
+ "btn_undo": {"x": 180, "y": 42, "w": 18, "h": 18, "icon": [4, 5]},
+ "price": {"x": 206, "w": 50, "coin_y": 46, "text_y": 48, "col": [255, 214, 110], "shadow": [64, 46, 10], "poor": [255, 96, 84], "poor_shadow": [70, 16, 12]},
+ "btn_rename": {"x": 262, "y": 42, "w": 58, "h": 18, "label": "Rename", "icon_y": 5, "text_y": 6},
+ "message": {"cx": 226, "y": 66, "ok": [85, 255, 85], "err": [255, 85, 85], "info": [200, 200, 200], "warn": [255, 214, 110]},
+ "balance": {"cx": 226, "y": 79, "window_min_w": 52, "window_h": 17, "col": [255, 214, 110], "shadow": [64, 46, 10]},
+ "inv_tray": {"x": 138, "y": 129, "slot_x": 7, "slot_y": 7, "pitch": 18, "hotbar_gap": 4}
+}

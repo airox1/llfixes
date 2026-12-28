@@ -427,6 +427,7 @@ public final class HudPreview {
         else if (sc.equals("trade5")) trade5(out, Path.of(args[4]), Path.of(args[5]));
         else if (sc.equals("bank1")) bank1(out);
         else if (sc.equals("stall")) stall(out);
+        else if (sc.equals("engraver")) engraver(out);
         else if (sc.equals("bank2")) bank2(out);
         else if (sc.equals("items")) items(out, args[4].split(","));
         else if (sc.equals("trade2")) trade2(out, Path.of(args[4]), Path.of(args[5]), mc);
@@ -647,6 +648,44 @@ public final class HudPreview {
                 v.render(c, W, H, -1000, -1000, t);
                 ImageIO.write(img, "png", out.resolve(r[2] + (f < 0 ? "pre" : String.format("%02d", f)) + ".png").toFile());
             }
+        }
+    }
+
+    // The Engraver (his spec Dec 28): states on the approved anvil with the steel tray, at the x16 prices.
+    static void engraver(Path out) throws Exception {
+        String inv = "'inventory':{'slots':[{'slot':0,'id':'minecraft:diamond_sword','count':1,'name':'Diamond Sword','state':'ok'},{'slot':1,'id':'minecraft:iron_pickaxe','count':1,'name':'Iron Pickaxe','state':'ok'},"
+                + "{'slot':2,'id':'minecraft:bread','count':23,'name':'Bread','state':'ok'},{'slot':3,'id':'minecraft:golden_apple','count':2,'name':'Golden Apple','state':'ok'},{'slot':7,'id':'minecraft:bow','count':1,'name':'Bow','state':'ok'},{'slot':8,'id':'minecraft:arrow','count':48,'name':'Arrow','state':'ok'},"
+                + "{'slot':9,'id':'minecraft:name_tag','count':1,'name':'Name Tag','state':'ok'},{'slot':10,'id':'minecraft:iron_ingot','count':32,'name':'Iron Ingot','state':'ok'},{'slot':11,'id':'minecraft:diamond','count':5,'name':'Diamond','state':'ok'},"
+                + "{'slot':13,'id':'minecraft:paper','count':1,'name':'Bank Note','state':'no','why':'Bank notes can~t be renamed'},{'slot':18,'id':'minecraft:golden_carrot','count':12,'name':'Golden Carrot','state':'ok'},{'slot':20,'id':'minecraft:emerald','count':9,'name':'Emerald','state':'ok'},{'slot':31,'id':'minecraft:book','count':3,'name':'Book','state':'ok'}]}";
+        String sword = "'item':{'slot':0,'id':'minecraft:diamond_sword','stack':'','count':1,'name':'Diamond Sword','customName':'','ok':true}";
+        String btnsOk = "'buttons':[{'id':'tag','state':'ok','tooltip':['Buy a name tag for 320 M','You~ll have 186,880 M left']},{'id':'clear','state':'ok','tooltip':['Clear the name (free)']},{'id':'undo','state':'disabled'},{'id':'rename','state':'ok','tooltip':['Rename for 400 M','You~ll have 186,800 M left']}]";
+        String btnsPoor = "'buttons':[{'id':'tag','state':'ok'},{'id':'clear','state':'ok'},{'id':'undo','state':'disabled'},{'id':'rename','state':'poor','tooltip':['Rename for 400 M','You need 250 more']}]";
+        String btnsUndo = "'buttons':[{'id':'tag','state':'ok'},{'id':'clear','state':'ok'},{'id':'undo','state':'ok','tooltip':['Undo: refunds 400 M']},{'id':'rename','state':'ok','tooltip':['Rename for 400 M','You~ll have 12,344,878 M left']}]";
+        Object[][] shots = {
+                // name, model, typed name, focused, notice, mouse x/y on the anvil (-1 none), time after the model
+                {"e0_empty", "{'v':1,'screen':'engraver','balance':187200,'price':400,'tagPrice':320,'maxName':50," + inv + ",'buttons':[{'id':'tag','state':'ok'},{'id':'clear','state':'disabled'},{'id':'undo','state':'disabled'},{'id':'rename','state':'disabled'}]}", "", false, null, -1, -1, 2000L},
+                {"e1_typing", "{'v':1,'screen':'engraver','balance':187200,'price':400,'tagPrice':320,'maxName':50," + sword + "," + inv + "," + btnsOk + "}", "Edgebreaker", true, null, 290, 50, 2000L},
+                {"e2_poor", "{'v':1,'screen':'engraver','balance':150,'price':400,'tagPrice':320,'maxName':50," + sword + "," + inv + "," + btnsPoor + "}", "Edgebreaker", true, "{'kind':'err','text':'Not enough Marks'}", -1, -1, 100L},
+                {"e3_done", "{'v':1,'screen':'engraver','balance':12345678,'price':400,'tagPrice':320,'maxName':50,'item':{'slot':0,'id':'minecraft:diamond_sword','stack':'','count':1,'name':'Edgebreaker','customName':'Edgebreaker','ok':true}," + inv + "," + btnsUndo + ",'undo':{'msLeft':10000,'refund':400}}", "Edgebreaker", false, "{'kind':'ok','text':'Renamed to Edgebreaker'}", -1, -1, 80L},
+                {"e4_undo_tip", "{'v':1,'screen':'engraver','balance':12345678,'price':400,'tagPrice':320,'maxName':50,'item':{'slot':0,'id':'minecraft:diamond_sword','stack':'','count':1,'name':'Edgebreaker','customName':'Edgebreaker','ok':true}," + inv + "," + btnsUndo + ",'undo':{'msLeft':10000,'refund':400}}", "The Very Long Name Of The Sword Of Ages", true, null, 188, 50, 4200L},
+                {"e5_note_tip", "{'v':1,'screen':'engraver','balance':187200,'price':400,'tagPrice':320,'maxName':50," + sword + "," + inv + "," + btnsOk + "}", "Edgebreaker", true, null, 225, 145, 2000L},
+        };
+        for (Object[] sh : shots) {
+            int W = 360, H = 240, scale = 3;
+            llmarks.client.ui.EngraverView v = new llmarks.client.ui.EngraverView(layout("engraver"), (a2, f) -> {});
+            BufferedImage img0 = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            v.render(new Canvas(img0, scale), W, H, -1000, -1000, 9000);
+            v.setModel(J((String) sh[1]));
+            v.previewName((String) sh[2], (Boolean) sh[3]);
+            v.render(new Canvas(img0, scale), W, H, -1000, -1000, 10000);
+            if (sh[4] != null) v.setNotice(J((String) sh[4]), null);
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+            int ox = Math.round((W - 336) / 2f) - 3, oy = Math.round((H - 206) / 2f) - 15;
+            int mx = (Integer) sh[5], my = (Integer) sh[6];
+            v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 10000 + (Long) sh[7]);
+            ImageIO.write(img, "png", out.resolve(sh[0] + ".png").toFile());
         }
     }
 
