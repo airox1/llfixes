@@ -305,9 +305,13 @@ public final class BankView {
         text(c, label, ox + lx, oy + ly, Layout.rgb(sum, "label_colour", 0x96A0B4), Layout.rgb(sum, "label_shadow", 0x14171E));
         int lw = c.width(label);
         L.draw(c, "gold_dot", ox + lx + lw + 4, oy + ly + 3, 1f); // a 2 px gap either side of the dot
-        String tot = Anim.commas((long) num(summary, "total", 0));
+        long totN = (long) num(summary, "total", 0);
+        String tot = Anim.commas(totN), mS = " M";
+        int troom = 177 - 1 - (lx + lw + 8);   // the summary box ends at x 177
+        if (c.width(tot + mS) > troom) mS = "";
+        if (c.width(tot) > troom) tot = fieldK(totN);
         text(c, tot, ox + lx + lw + 8, oy + ly, Layout.rgb(sum, "total_colour", 0xFFFFFF), Layout.rgb(sum, "total_shadow", 0x0E1016));
-        text(c, " M", ox + lx + lw + 8 + c.width(tot), oy + ly, Layout.rgb(sum, "M", 0xF4C858), Anim.rgb(70, 52, 24));
+        if (!mS.isEmpty()) text(c, mS, ox + lx + lw + 8 + c.width(tot), oy + ly, Layout.rgb(sum, "M", 0xF4C858), Anim.rgb(70, 52, 24));
         // the list: 2 rows in view, 13 px pitch
         JsonArray rows = noteRows();
         int rx = Layout.i(rs, "x", 75), ry0 = Layout.i(rs, "y", 187), pitch = Layout.i(rs, "pitch", 13);
@@ -361,12 +365,14 @@ public final class BankView {
         L.draw(c, "mini_note", ox + rx + 2, oy + y + 3, a);
         long n = (long) num(r, "amount", 0);
         int room = Layout.i(dp, "x_in_row", 52) - 3 - Layout.i(am, "x_in_row", 16);
-        String s = Anim.commas(n);
-        if (c.width(s + " M") > room) s = Anim.commas(n / 1000) + ((n % 1000) / 100 > 0 ? "." + (n % 1000) / 100 : "") + "k";
-        if (c.width(s + " M") > room) s = Anim.commas(n / 1000) + "k";
+        // Commas first (his rule), dropping " M" before falling back to 7.5k / 150k only when even that doesn't fit.
+        String s = Anim.commas(n), mS = " M";
+        if (c.width(s + mS) > room) mS = "";
+        if (c.width(s + mS) > room) { s = fieldK(n); mS = " M"; }
+        if (c.width(s + mS) > room) mS = "";
         float tx = ox + rx + Layout.i(am, "x_in_row", 16), ty = oy + y + Layout.i(am, "y_in_row", 3);
         c.text(s, tx, ty, Anim.argb(a, 0xFFFFFF), Anim.argb(a, 0x3E3E3E));
-        c.text(" M", tx + c.width(s), ty, Anim.argb(a, Anim.rgb(244, 200, 88)), Anim.argb(a, Anim.rgb(70, 52, 24)));
+        if (!mS.isEmpty()) c.text(mS, tx + c.width(s), ty, Anim.argb(a, Anim.rgb(244, 200, 88)), Anim.argb(a, Anim.rgb(70, 52, 24)));
         JsonObject b = obj(r, "button");
         boolean en = live && moneyOn() && ok(b);
         float bx = rx + Layout.i(dp, "x_in_row", 52), by = y + Layout.i(dp, "y_in_row", 0);
@@ -698,6 +704,10 @@ public final class BankView {
         return Anim.commas(tenths / 10) + "." + Math.abs(tenths % 10) + "m";
     }
 
+    static String fieldK(long n) {
+        return Anim.commas(n / 1000) + ((n % 1000) / 100 > 0 ? "." + (n % 1000) / 100 : "") + "k";
+    }
+
     // For amount fields: if it doesn't fit, thousands with one decimal (125.4k), rounded down.
     static String fieldNumber(HudCanvas c, long n, int fieldW) {
         String s = Anim.commas(n);
@@ -838,8 +848,8 @@ public final class BankView {
                 {"-" + Anim.commas(spent), red, numSh}, {"M", gold, goldSh}, {"spent", lab, labSh}};
         Object[][] line2 = {{"Login streak:", lab, labSh}, {"day " + Anim.commas((long) num(streak, "day", 0)), 0xFFFFFF, Anim.rgb(62, 62, 62)}, {null},
                 {"+" + Anim.commas((long) num(streak, "today", 0)), green, numSh}, {"M", gold, goldSh}, {"today", lab, labSh}};
-        segments(c, line1, Layout.f(ov.getAsJsonObject("line1"), "centre_x", 179.5f), Layout.i(ov.getAsJsonObject("line1"), "y", 170));
-        segments(c, line2, Layout.f(ov.getAsJsonObject("line2"), "centre_x", 179.5f), Layout.i(ov.getAsJsonObject("line2"), "y", 180));
+        segments(c, shrink(c, line1, 197), Layout.f(ov.getAsJsonObject("line1"), "centre_x", 179.5f), Layout.i(ov.getAsJsonObject("line1"), "y", 170));
+        segments(c, shrink(c, line2, 197), Layout.f(ov.getAsJsonObject("line2"), "centre_x", 179.5f), Layout.i(ov.getAsJsonObject("line2"), "y", 180));
         JsonObject rows = ov.getAsJsonObject("rows"), bars = ov.getAsJsonObject("bars");
         JsonArray ys = rows.getAsJsonArray("y"), labels = rows.getAsJsonArray("labels");
         JsonArray bd = arr(data, "bars");
@@ -854,6 +864,12 @@ public final class BankView {
             String unit = str(b, "unit", r < 2 ? "min" : "M");
             String val = Anim.commas(used) + "/" + Anim.commas(limit), us = " " + unit;
             int right = Layout.i(rows, "value_right_edge", 282);
+            // Whole-number economy (Dec 28): bigger caps. Room is from the bar's end to the edge; drop the unit, then the
+            // limit (the bar already shows how full it is), so the numbers never run over the bar.
+            int vroom = right - (Layout.i(bars, "fill_x", 154) + Layout.i(bars, "fill_full_w", 55) + 3);
+            if (c.width(val + us) > vroom) us = "";
+            if (c.width(val + us) > vroom) { val = Anim.commas(used); us = " " + unit; }
+            if (c.width(val + us) > vroom) us = "";
             float vx = ox + right - c.width(val + us);
             text(c, val, vx, oy + y, 0xFFFFFF, Anim.rgb(62, 62, 62));
             text(c, us, vx + c.width(val), oy + y, "M".equals(unit) ? gold : lab, "M".equals(unit) ? goldSh : labSh);
@@ -868,6 +884,23 @@ public final class BankView {
                 c.sprite(L.tex(tex), ox + Layout.i(bars, "fill_x", 154), oy + y + Layout.i(bars, "fill_y_in_row", 2), 0, 0, fw, 3, L.texW(tex), L.texH(tex), 1f, 1f, 0xFFFFFF);
             }
         }
+    }
+
+    int segWidth(HudCanvas c, Object[][] segs) {
+        int w = 0;
+        for (int i = 0; i < segs.length; i++) w += (segs[i][0] == null ? 3 : c.width((String) segs[i][0])) + (i > 0 ? 4 : 0);
+        return w;
+    }
+
+    // Too wide for the panel (big whole numbers): drop the "M" pieces, then the words after the numbers (earned, spent,
+    // today); the numbers and their colours stay.
+    Object[][] shrink(HudCanvas c, Object[][] segs, int maxW) {
+        if (segWidth(c, segs) <= maxW) return segs;
+        java.util.List<Object[]> l = new java.util.ArrayList<>(java.util.Arrays.asList(segs));
+        l.removeIf(sg -> "M".equals(sg[0]));
+        if (segWidth(c, l.toArray(new Object[0][])) <= maxW) return l.toArray(new Object[0][]);
+        l.removeIf(sg -> "earned".equals(sg[0]) || "spent".equals(sg[0]) || "today".equals(sg[0]));
+        return l.toArray(new Object[0][]);
     }
 
     // A centred line of text segments with 4 px gaps; null = the gold dot (2x2, 3 px wide, at text y+3).

@@ -509,7 +509,10 @@ public class TradeView {
             JsonArray lines = it != null ? arr(it, "lines") : new JsonArray();
             JsonObject eachL = text.getAsJsonObject("each_label"), stockL = text.getAsJsonObject("stock_label");
             int lab = Layout.rgb(eachL, "col", 0xECD6AC), labSh = Layout.rgb(eachL, "shadow", 0x462C16);
-            for (int i = 0; i < Math.min(2, lines.size()); i++) {
+            // The notice and Build only strips sit on the second line; the game draws text after pictures, so a hidden
+            // "You have" count would show through them (Dec 27, his test.6 play): skip that line while a strip is up.
+            boolean stripUp = (notice != null && noticeAt >= 0) || (builderTab() && have);
+            for (int i = 0; i < Math.min(stripUp ? 1 : 2, lines.size()); i++) {
                 JsonObject ln = lines.get(i).getAsJsonObject();
                 JsonObject at = i == 0 ? eachL : stockL;
                 float ly = oy + Layout.i(at, "y", 165);
@@ -526,10 +529,12 @@ public class TradeView {
                     // "You have" number below, and the price sits 2 px left of it.
                     int stockRight = text.has("stock_value_right") ? text.get("stock_value_right").getAsInt() : 314;
                     int mc = stockRight + 1 - 11, right = mc - 2;
+                    v = fit(c, v, right - (Layout.i(at, "x", 228) + c.width(lt) + 4));
                     c.text(v, ox + right - c.width(v), ly, 0xFFFFFFFF);
                     L.draw(c, "marks_coin_small", ox + mc, ly - 1.5f, 1f);
                 } else {
                     int right = text.has("stock_value_right") ? text.get("stock_value_right").getAsInt() : 314;
+                    v = fit(c, v, right - (Layout.i(at, "x", 228) + c.width(lt) + 4));
                     c.text(v, ox + right - c.width(v), ly, 0xFFFFFFFF);
                 }
             }
@@ -553,7 +558,7 @@ public class TradeView {
             L.draw(c, "notice_build_only", bx, by, 1f);
             L.halfOrSmall(c, "icon_brick_2x", "icon_brick_small", bx + 4, by + 3, 7, 5);
             int col = Anim.rgb(255, 214, 110);
-            Layout.textCentred(c, "Build only", ox + Layout.f(nt, "cx_text", 276), by + 5.5f, col, shadowOf(col));
+            Layout.textCentred(c, "Build only", ox + Layout.f(nt, "cx_text", 276), by + 7, col, shadowOf(col));   // 1 row clear of the rim
         }
         drawNotice(c, now);
         drawTradeButton(c, now, have);
@@ -604,11 +609,15 @@ public class TradeView {
         else price = "";
         if (price.isEmpty() && !ok) return;
         JsonObject b = L.obj(key + "_normal"), tc = L.obj("trade_coin");
-        float coinW = 17 * 0.625f, gap = 3, tw = c.width(price);
-        float total = coinW + gap + tw;
         float bx = Layout.i(b, "x", 252), bw = Layout.i(b, "w", 64);
+        // Big totals (whole numbers, Dec 28): tighten the gap, then drop the coin, so 1,500,000 or 23,040,000 still fits.
+        float room = bw - 6, coinW = 17 * 0.625f, gap = 3, tw = c.width(price);
+        if (coinW + gap + tw > room) gap = 1;
+        boolean coin = coinW + gap + tw <= room;
+        if (!coin) { coinW = 0; gap = 0; price = fit(c, price, (int) room); tw = c.width(price); }
+        float total = coinW + gap + tw;
         float x = ox + bx + (bw - total) / 2f + dx, cy = oy + Layout.f(tc, "y_centre", 201) + ("trade".equals(pressed) && (ok || poor) ? 1 : 0);
-        c.sprite(L.tex("marks_coin_static"), x, cy - coinW / 2f, 0, 0, 17, 17, 17, 17, 0.625f, ok || poor ? 1f : 0.5f, 0xFFFFFF);
+        if (coin) c.sprite(L.tex("marks_coin_static"), x, cy - coinW / 2f, 0, 0, 17, 17, 17, 17, 0.625f, ok || poor ? 1f : 0.5f, 0xFFFFFF);
         int col = ok || poor ? 0xFFFFFFFF : 0xFFB8A890;
         c.text(price, x + coinW + gap, cy - 4, col);
     }
@@ -632,18 +641,40 @@ public class TradeView {
     // Rises 2 px from behind the trade button in two 35 ms steps, holds about 2 s, sinks back the same way.
     void drawNotice(HudCanvas c, long now) {
         if (notice == null || noticeAt < 0) return;
-        long t = now - noticeAt, hold = 2000;
+        // Text fits in the 72 px beside the badge ("Sold for 36,000" becomes "Sold 36,000" first); a longer line
+        // slides left at 40 px/s after 0.9 s so the whole of it, numbers included, can be read, and the strip
+        // stays up long enough for that (Dec 28: cutting it with "..." hid amounts).
+        String text = str(notice, "text", "");
+        int room = 72;
+        if (c.width(text) > room) text = text.replaceFirst("^(Sold|Bought) for ", "$1 ");
+        int tw = c.width(text), over = Math.max(0, tw - room);
+        long slide = over == 0 ? 0 : 900 + over * 25L + 700;
+        long t = now - noticeAt, hold = 2000 + slide;
         int dy;
         if (t < 35) dy = 2; else if (t < 70) dy = 1; else if (t < 70 + hold) dy = 0;
         else if (t < 105 + hold) dy = 1; else if (t < 140 + hold) dy = 2; else { notice = null; return; }
         String kind = str(notice, "kind", "info");
         if (!NOTICE_COL.containsKey(kind)) kind = "info";
         JsonObject strip = L.obj("notice_" + kind), nt = L.obj("notice_text");
-        c.clip((int) (ox + Layout.i(strip, "x", 227)), (int) (oy + Layout.i(strip, "y", 176)), (int) (ox + Layout.i(strip, "x", 227) + 89), (int) (oy + 190));
+        int sx = Layout.i(strip, "x", 227), sy = Layout.i(strip, "y", 176);
+        c.clip((int) (ox + sx), (int) (oy + sy), (int) (ox + sx + 89), (int) (oy + 190));
         L.place(c, "notice_" + kind, ox, oy, 0, dy, 1f);
-        int col = NOTICE_COL.get(kind);
-        Layout.textCentred(c, str(notice, "text", ""), ox + Layout.f(nt, "cx_text", 276), oy + Layout.i(nt, "y", 177) + 4.5f + dy, col, shadowOf(col));
         c.endClip();
+        int col = NOTICE_COL.get(kind);
+        // Centred in the strip's dark inside (rows 2-10 of 13): text top on row 3 (it sat on row 2, against the rim).
+        float ty = oy + sy + 7 + dy;
+        if (over == 0) {
+            float ncx = Math.min(ox + Layout.f(nt, "cx_text", 276), ox + sx + 86 - tw / 2f);
+            ncx = Math.max(ncx, ox + sx + 13 + tw / 2f);
+            c.clip((int) (ox + sx), (int) (oy + sy), (int) (ox + sx + 89), (int) (oy + 190));
+            Layout.textCentred(c, text, ncx, ty, col, shadowOf(col));
+            c.endClip();
+        } else {
+            float off = Math.max(0, Math.min(over, (t - 70 - 900) * 0.04f));
+            c.clip((int) (ox + sx + 13), (int) (oy + sy), (int) (ox + sx + 86), (int) (oy + 190));
+            c.text(text, Math.round(ox + sx + 14 - off), Math.round(ty - 4), 0xFF000000 | col, 0xFF000000 | shadowOf(col));
+            c.endClip();
+        }
     }
 
     void repeatHeld(long now) {
@@ -1325,6 +1356,25 @@ public class TradeView {
             Layout.textCentred(c, "Clear search", ox + Layout.i(b, "x", 81) + Layout.i(b, "w", 83) / 2f,
                     oy + Layout.i(b, "y", 139) + 8 + ("clear".equals(pressed) ? 1 : 0), Anim.rgb(236, 214, 172), Anim.rgb(70, 44, 22));
         }
+    }
+
+    // Fit text in maxW pixels: drop trailing decimals of the last number first, then cut with "...". Whole numbers
+    // with commas (36,000 or 150,000) are never cut where they fit.
+    static String fit(HudCanvas c, String s, int maxW) {
+        if (s == null || c.width(s) <= maxW) return s;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d)\\.(\\d+)").matcher(s);
+        int at = -1; while (m.find()) at = m.start(2);
+        if (at >= 0) {
+            int end = at; while (end < s.length() && Character.isDigit(s.charAt(end))) end++;
+            for (int keep = end - at - 1; keep >= 0; keep--) {
+                String t = s.substring(0, keep == 0 ? at - 1 : at + keep) + s.substring(end);
+                if (c.width(t) <= maxW) return t;
+                if (keep == 0) s = t;
+            }
+        }
+        if (c.width(s) <= maxW) return s;
+        while (s.length() > 1 && c.width(s + "...") > maxW) s = s.substring(0, s.length() - 1);
+        return s.trim() + "...";
     }
 
     // Word wrap to maxW pixels, at most maxLines (the last line is cut with "..." if it still doesn't fit).

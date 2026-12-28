@@ -422,6 +422,7 @@ public final class HudPreview {
         else if (sc.equals("trade1")) trade1(out, Path.of(args[4]));
         else if (sc.equals("tabanim")) tabanim(out, Path.of(args[4]));
         else if (sc.equals("trade3")) trade3(out, Path.of(args[4]), Path.of(args[5]), Path.of(args[6]));
+        else if (sc.equals("bignums")) bignums(out, Path.of(args[4]), Path.of(args[5]));
         else if (sc.equals("trade4")) trade4(out, Path.of(args[4]), Path.of(args[5]));
         else if (sc.equals("trade5")) trade5(out, Path.of(args[4]), Path.of(args[5]));
         else if (sc.equals("bank1")) bank1(out);
@@ -1006,6 +1007,42 @@ public final class HudPreview {
     }
 
     // Step 3: the item panel, amount, trade button, undo timer and notice strip, from the real select / sell samples.
+    // Whole-number economy (Dec 28, about 15x): big prices, balance, button totals and notices must fit their boxes.
+    static void bignums(Path out, Path catSample, Path selSample) throws Exception {
+        com.google.gson.JsonObject cat = json(catSample), sel = json(selSample);
+        String[][] cases = {
+                // mode, balance, Each, line 2 label, line 2 value, quote key, quote amount, n, notice kind, notice text
+                {"buy", "12345678", "36,000", "Stock", "no limit", "cost", "2304000", "64", "", ""},
+                {"sell", "1234567", "2,401", "You have", "1,024", "pay", "150000", "64", "ok", "Sold for 150,000"},
+                {"buy", "98765432", "150,000", "Stock", "no limit", "cost", "23040000", "64", "ok", "Bought for 2,304,000"},
+                {"sell", "1234567", "36,000", "You have", "1,024", "pay", "36000", "1", "err", "You can sell 2,000 more today"},
+        };
+        for (int k = 0; k < cases.length; k++) {
+            String[] cs = cases[k];
+            com.google.gson.JsonObject m = sel.getAsJsonObject("model").deepCopy();
+            m.addProperty("mode", cs[0]); m.addProperty("balance", Long.parseLong(cs[1]));
+            com.google.gson.JsonObject it = com.google.gson.JsonParser.parseString("{\"id\":\"minecraft:netherite_block\",\"label\":\"Block of Netherite\",\"max\":2304,\"stack\":64,\"have\":1024,"
+                    + "\"lines\":[{\"label\":\"Each\",\"value\":\"" + cs[2] + "\"},{\"label\":\"" + cs[3] + "\",\"value\":\"" + cs[4] + "\"}],"
+                    + "\"quote\":{\"ok\":true,\"n\":" + cs[7] + ",\"" + cs[5] + "\":" + cs[6] + "}}").getAsJsonObject();
+            m.add("item", it);
+            int W = 360, H = 250, scale = 3;
+            llmarks.client.ui.TradeView v = new llmarks.client.ui.TradeView(layout("trade"), (a, f) -> {}, STAND_IN);
+            v.setCatalog("sell", cat); v.setCatalog("buy", cat);
+            v.setModel(m);
+            v.previewAmount(Integer.parseInt(cs[7]));
+            if (!cs[8].isEmpty()) v.setNotice(com.google.gson.JsonParser.parseString("{\"kind\":\"" + cs[8] + "\",\"text\":\"" + cs[9] + "\"}").getAsJsonObject(), null);
+            v.render(new Canvas(new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB), scale), W, H, -1000, -1000, 10000);
+            long[] at = {700, 1500, 2600, 3800};
+            for (int j = 0; j < at.length; j++) {
+                BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+                Canvas c = new Canvas(img, scale);
+                c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+                v.render(c, W, H, -1000, -1000, 10000 + at[j]);
+                ImageIO.write(img, "png", out.resolve("n" + k + (j == 0 ? "" : "t" + j) + ".png").toFile());
+            }
+        }
+    }
+
     static void trade3(Path out, Path catSample, Path selSample, Path sellSample) throws Exception {
         com.google.gson.JsonObject cat = json(catSample);
         com.google.gson.JsonObject sel = json(selSample), sold = json(sellSample);
