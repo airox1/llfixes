@@ -80,6 +80,7 @@ public final class HudPreview {
 
     static int advance(char c) {
         if (c == ' ') return 4;
+        if (c == '\ue7a0' || c == '\ue7a1') return 8;
         int[] g = GLYPH.get(c);
         return g == null ? 6 : g[2] + 1;
     }
@@ -119,6 +120,24 @@ public final class HudPreview {
             g.setColor(new Color(argb & 0xFFFFFF));
             float cx = x;
             for (char c : t.toCharArray()) {
+                if (c == '\ue7a0' || c == '\ue7a1') {   // the title glyphs (font provider llfixes:font/title_glyphs.png), drawn unshadowed in their own colours
+                    if ((argb & 0xFFFFFF) != (((argb & 0xFCFCFC) >> 2) & 0xFFFFFF) || true) {
+                        BufferedImage gi = img(ours.getParent().getParent().getParent().resolve("font/title_glyphs.png"));
+                        int gx = c == '\ue7a0' ? 0 : 7;
+                        boolean shadowPass = false;
+                        for (int py = 0; py < 7; py++)
+                            for (int px = 0; px < 7; px++) {
+                                int p = gi.getRGB(gx + px, py);
+                                if ((p >>> 24) == 0) continue;
+                                int col = (argb & 0xFFFFFF) == 0xFFFFFF ? p & 0xFFFFFF : (((p >> 16 & 255) * (argb >> 16 & 255) / 255) << 16 | ((p >> 8 & 255) * (argb >> 8 & 255) / 255) << 8 | (p & 255) * (argb & 255) / 255);
+                                g.setColor(new Color(col));
+                                g.fillRect(Math.round((cx + px) * s), Math.round((y + py + 1) * s), s, s);
+                            }
+                        g.setColor(new Color(argb & 0xFFFFFF));
+                    }
+                    cx += 8;
+                    continue;
+                }
                 int[] gl = GLYPH.get(c);
                 if (gl != null) {
                     for (int py = 0; py < 8; py++)
@@ -133,6 +152,10 @@ public final class HudPreview {
 
         public void sprite(String name, float x, float y, int u, int v, int w, int h, int texW, int texH, float ds, float alpha, int rgb) {
             blit(img(tex(name)), snap(x), snap(y), u, v, w, h, ds, alpha, rgb);
+        }
+
+        public void particle(String name, float x, float y, int rgb, float alpha) {
+            blit(img(mc.resolve("assets/minecraft/textures/particle/" + name + ".png")), snap(x), snap(y), 0, 0, 8, 8, 1f, alpha, rgb);
         }
 
         void blit(BufferedImage im, float x, float y, int u, int v, int w, int h, float ds, float alpha, int rgb) {
@@ -671,9 +694,13 @@ public final class HudPreview {
                 {"e3_done", "{'v':1,'screen':'engraver','balance':12345678,'price':400,'tagPrice':320,'maxName':50,'item':{'slot':0,'id':'minecraft:diamond_sword','stack':'','count':1,'name':'Edgebreaker','customName':'Edgebreaker','ok':true}," + inv + "," + btnsUndo + ",'undo':{'msLeft':10000,'refund':400}}", "Edgebreaker", false, "{'kind':'ok','text':'Renamed to Edgebreaker'}", -1, -1, 80L},
                 {"e4_undo_tip", "{'v':1,'screen':'engraver','balance':12345678,'price':400,'tagPrice':320,'maxName':50,'item':{'slot':0,'id':'minecraft:diamond_sword','stack':'','count':1,'name':'Edgebreaker','customName':'Edgebreaker','ok':true}," + inv + "," + btnsUndo + ",'undo':{'msLeft':10000,'refund':400}}", "The Very Long Name Of The Sword Of Ages", true, null, 188, 50, 4200L},
                 {"e5_note_tip", "{'v':1,'screen':'engraver','balance':187200,'price':400,'tagPrice':320,'maxName':50," + sword + "," + inv + "," + btnsOk + "}", "Edgebreaker", true, null, 225, 145, 2000L},
+                // an item picked up from the tray (slot 11, diamonds) and held over the anvil's input slot
+                {"e6_carry", "{'v':1,'screen':'engraver','balance':187200,'price':400,'tagPrice':320,'maxName':50," + inv + ",'buttons':[{'id':'tag','state':'ok'},{'id':'clear','state':'disabled'},{'id':'undo','state':'disabled'},{'id':'rename','state':'disabled'}]}", "", false, null, 140, 26, 2000L},
+                // hovering a tray item: in game the game's own full tooltip; the preview draws the stand-in
+                {"e7_tray_tip", "{'v':1,'screen':'engraver','balance':187200,'price':400,'tagPrice':320,'maxName':50," + sword + "," + inv + "," + btnsOk + "}", "Edgebreaker", true, null, 172, 145, 2000L},
         };
         for (Object[] sh : shots) {
-            int W = 360, H = 240, scale = 3;
+            int W = 480, H = 240, scale = 3;   // GUI scale 4 on a 1920-wide screen
             llmarks.client.ui.EngraverView v = new llmarks.client.ui.EngraverView(layout("engraver"), (a2, f) -> {});
             BufferedImage img0 = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
             v.render(new Canvas(img0, scale), W, H, -1000, -1000, 9000);
@@ -684,8 +711,12 @@ public final class HudPreview {
             BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
             Canvas c = new Canvas(img, scale);
             c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
-            int ox = Math.round((W - 336) / 2f) - 3, oy = Math.round((H - 206) / 2f) - 15;
+            int ox = Math.round((W - 222) / 2f) - 116, oy = Math.round((H - 206) / 2f) - 15;
             int mx = (Integer) sh[5], my = (Integer) sh[6];
+            if (sh[0].equals("e6_carry")) {   // press on the diamonds (tray slot 11), then move to the anvil slot
+                float[] p = v.slotPosPublic(11);
+                v.mouseClicked(p[0] + 8, p[1] + 8, 0);
+            }
             v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 10000 + (Long) sh[7]);
             ImageIO.write(img, "png", out.resolve(sh[0] + ".png").toFile());
         }
@@ -700,7 +731,8 @@ public final class HudPreview {
                 + "{'id':'legend','name':'Legend','rgb':[255,170,0],'kind':'marks','price':60000,'state':'buy','tip':'A title shown before your name in chat and above your head.'},"
                 + "{'id':'chicken_whisperer','name':'Chicken Whisperer','rgb':[255,168,136],'kind':'marks','price':6000,'state':'buy','tip':'A title shown before your name in chat and above your head.'},"
                 + "{'id':'lost_again','name':'Lost Again','rgb':[160,236,128],'kind':'marks','price':4000,'state':'buy'},"
-                + "{'id':'bounty_hunter','name':'Bounty Hunter','rgb':[236,222,190],'kind':'earned','state':'locked','how':'claim 5 bounties'}]";
+                + "{'id':'bounty_hunter','name':'Bounty Hunter','rgb':[236,222,190],'kind':'earned','state':'locked','how':'claim 5 bounties'},"
+                + "{'id':'slayer','name':'Slayer','rgb':[226,64,56],'kind':'earned','state':'locked','how':'defeat the weekly boss'}]";
         String colors = "'colors':[{'id':'white','name':'White','rgb':[255,255,255],'price':0,'state':'worn'},{'id':'gold','name':'Gold','rgb':[255,170,0],'price':12000,'state':'owned'},"
                 + "{'id':'aqua','name':'Aqua','rgb':[85,255,255],'price':6000,'state':'buy'},{'id':'red','name':'Red','rgb':[255,85,85],'price':12000,'state':'buy'},"
                 + "{'id':'green','name':'Green','rgb':[85,255,85],'price':6000,'state':'buy','tip':'Your name in this colour in chat and the TAB list.'},{'id':'light_purple','name':'Light purple','rgb':[255,85,255],'price':12000,'state':'buy'}]";
@@ -720,12 +752,13 @@ public final class HudPreview {
                 {"o6_confirm", base + "}", "titles", "chicken_whisperer", 0f, true, null, -1, -1},
                 {"o7_poor", base + "}", "titles", "legend", 0f, false, "{'kind':'err','text':'Not enough Marks'}", -1, -1},
                 {"o8_tab_tip", base + "}", "titles", "bounty_hunter", 0f, false, null, 112, 48},
+                {"o9_slayer", base + "}", "titles", "slayer", 0f, false, null, -1, -1},
         };
         for (Object[] sh : shots) {
             int W = 400, H = 360, scale = 2;
             llmarks.client.ui.OutfitterView v = new llmarks.client.ui.OutfitterView(layout("outfitter"), new llmarks.client.ui.OutfitterView.Host() {
                 public void act(String a, com.google.gson.JsonObject f) {}
-                public void mirror(HudCanvas c, int x0, int y0, int x1, int y1, float cx, float feet, float sc, float yaw) {
+                public void mirror(HudCanvas c, int x0, int y0, int x1, int y1, float cx, float feet, float sc, float yaw, boolean walking) {
                     // stand-in for the 3D player the game draws here
                     float u = sc * 1.8f / 32f, k = (float) Math.abs(Math.cos(Math.toRadians(yaw))) * 0.75f + 0.25f;
                     int[][] parts = {{-4, 24, 8, 8, 0xC8946E}, {-4, 12, 8, 12, 0x2FA4A8}, {-8, 12, 4, 12, 0xC8946E}, {4, 12, 4, 12, 0xC8946E}, {-4, 0, 4, 12, 0x3A3A9A}, {0, 0, 4, 12, 0x34348A}};

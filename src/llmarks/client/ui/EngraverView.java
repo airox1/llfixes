@@ -26,6 +26,12 @@ public final class EngraverView {
     String pressed;
     public boolean shift, ctrl;
 
+    // the item held on the cursor, like a vanilla inventory: a tray slot, or ANVIL (the item on the anvil, taken off)
+    static final int ANVIL = -2, NONE = -99;
+    int carried = NONE;
+    int pressX, pressY;
+    boolean dragged;
+
     // name box
     String name = "";
     boolean nameFocused = true;
@@ -111,6 +117,8 @@ public final class EngraverView {
         JsonObject ct = L.obj("content");
         int cx0 = Layout.i(ct, "x0", 3), cy0 = Layout.i(ct, "y0", 15), cx1 = Layout.i(ct, "x1", 339), cy1 = Layout.i(ct, "y1", 221);
         ox = Math.round((screenW - (cx1 - cx0)) / 2f) - cx0;
+        // on a narrow screen, slide right so the horn isn't cut off (the anvil art starts at x 3)
+        ox = Math.max(ox, Math.min(-1, Math.round((screenW - 336) / 2f) - 3));
         oy = Math.round((screenH - (cy1 - cy0)) / 2f) - cy0;
         L.draw(c, "anvil", ox, oy, 1f);
         drawRow1(c);
@@ -119,16 +127,35 @@ public final class EngraverView {
         drawBalance(c);
         drawTray(c);
         drawSparks(c);
-        drawTooltip(c);
+        drawCarried(c);
+        if (carried == NONE) drawTooltip(c);
+    }
+
+    // the held item follows the mouse, centred on it, above everything
+    void drawCarried(HudCanvas c) {
+        if (carried == NONE) return;
+        JsonObject s = carried == ANVIL ? item() : slotData(carried);
+        if (s == null) { carried = NONE; return; }
+        c.layer(500);
+        c.stack(str(s, "stack", ""), str(s, "id", "minecraft:air"), (int) num(s, "count", 1), mouseX - 8, mouseY - 8, 1);
+        c.endLayer();
+    }
+
+    JsonObject slotData(int slot) {
+        for (JsonElement e : arr(obj(model, "inventory"), "slots")) {
+            JsonObject s = e.getAsJsonObject();
+            if ((int) num(s, "slot", -1) == slot && str(s, "id", null) != null) return s;
+        }
+        return null;
     }
 
     void drawRow1(HudCanvas c) {
         JsonObject in = L.obj("slot_in"), out = L.obj("slot_out"), f = L.obj("field");
-        JsonObject it = item();
+        JsonObject it = carried == ANVIL ? null : item();
         if (it != null) {
             c.stack(str(it, "stack", ""), str(it, "id", "minecraft:air"), (int) num(it, "count", 1), ox + Layout.i(in, "x", 132) + 1, oy + Layout.i(in, "y", 20) + 1, 1);
             if (over(in)) hoverSlot(c, ox + Layout.i(in, "x", 132) + 1, oy + Layout.i(in, "y", 20) + 1);
-        }
+        } else if (carried != NONE && carried != ANVIL && over(in)) hoverSlot(c, ox + Layout.i(in, "x", 132) + 1, oy + Layout.i(in, "y", 20) + 1);
         // name box: what's typed, the caret, and the end of a long name kept in view
         int fx = Layout.i(f, "x", 158), fy = Layout.i(f, "y", 21), fw = Layout.i(f, "w", 119), fh = Layout.i(f, "h", 15);
         int tx = fx + Layout.i(f, "text_x", 4), room = fw - 8;
@@ -153,6 +180,7 @@ public final class EngraverView {
             int rx = Layout.i(out, "x", 302) + 1, ry = Layout.i(out, "y", 20) + 1;
             float dip = now - stampAt < 120 ? 1 : 0;
             c.stack(str(it, "stack", ""), str(it, "id", "minecraft:air"), (int) num(it, "count", 1), ox + rx, oy + ry + dip, 1);
+            if (over(out)) hoverSlot(c, ox + rx, oy + ry);
             boolean done = now - stampAt < 1500 || (name.trim().equals(str(it, "customName", "")) && !name.trim().isEmpty());
             if (!done) {
                 c.layer(260);
@@ -286,11 +314,12 @@ public final class EngraverView {
             if (p == null) continue;
             String id = str(s, "id", null);
             boolean ok = "ok".equals(str(s, "state", "ok"));
+            if (slot == carried) id = null;
             if (id != null) c.stack(str(s, "stack", ""), id, (int) num(s, "count", 1), p[0] + 1, p[1] + 1, 1);
             c.layer(250);
             if (id != null && (!ok || slot == picked)) c.fill(p[0] + 1, p[1] + 1, 16, 16, 0x9C18181E);
             if (slot == picked) L.draw(c, "slot_picked", p[0], p[1], 1f);
-            if (id != null && overRect(p[0] - ox, p[1] - oy, 18, 18) && ok) L.draw(c, "slot_hover", p[0] + 1, p[1] + 1, 1f);
+            if ((id != null || carried != NONE) && overRect(p[0] - ox, p[1] - oy, 18, 18) && ok) L.draw(c, "slot_hover", p[0] + 1, p[1] + 1, 1f);
             c.endLayer();
         }
     }
@@ -333,6 +362,13 @@ public final class EngraverView {
     // ---- tooltips (steel skin, MC layout) ----
 
     void drawTooltip(HudCanvas c) {
+        // items: the game's own full tooltip (name, enchantments, lore, mods' lines), straight from your inventory
+        int hs = hoveredItemSlot();
+        if (hs >= 0) {
+            JsonObject s = slotData(hs);
+            boolean ok = s == null || "ok".equals(str(s, "state", "ok"));
+            if (ok && c.invTooltip(hs, mouseX, mouseY)) return;
+        }
         java.util.List<String> lines = new java.util.ArrayList<>();
         java.util.List<Integer> cols = new java.util.ArrayList<>();
         tooltipFor(lines, cols);
@@ -379,7 +415,20 @@ public final class EngraverView {
             return;
         }
         JsonObject it = item();
-        if (it != null && over(L.obj("slot_in"))) { lines.add(str(it, "name", "")); cols.add(0xFFFFFF); lines.add("Click to take it off"); cols.add(0xAAAAAA); }
+        if (it != null && (over(L.obj("slot_in")) || over(L.obj("slot_out")))) { lines.add(str(it, "name", "")); cols.add(0xFFFFFF); }
+    }
+
+    // the inventory slot of the item under the mouse: a tray slot, or the anvil's slots (the item on the anvil)
+    int hoveredItemSlot() {
+        if (model == null) return -1;
+        JsonObject it = item();
+        if (it != null && (over(L.obj("slot_in")) || over(L.obj("slot_out")))) return (int) num(it, "slot", -1);
+        for (JsonElement e : arr(obj(model, "inventory"), "slots")) {
+            JsonObject s = e.getAsJsonObject();
+            float[] p = slotPos((int) num(s, "slot", -1));
+            if (p != null && str(s, "id", null) != null && overRect(p[0] - ox, p[1] - oy, 18, 18)) return (int) num(s, "slot", -1);
+        }
+        return -1;
     }
 
     // ---- input ----
@@ -393,6 +442,12 @@ public final class EngraverView {
         return mx >= x && my >= y && mx < x + w && my < y + h;
     }
 
+    public boolean closeCarried() {   // Esc with an item on the cursor puts it back first
+        if (carried == NONE) return false;
+        carried = NONE;
+        return true;
+    }
+
     public boolean typing() {
         return nameFocused && item() != null;
     }
@@ -402,23 +457,35 @@ public final class EngraverView {
         mouseY = (int) my;
         if (model == null) return false;
         JsonObject it = item();
-        // the tray: a click puts that item on the anvil (it stays in the inventory)
-        for (JsonElement e : arr(obj(model, "inventory"), "slots")) {
-            JsonObject s = e.getAsJsonObject();
-            int slot = (int) num(s, "slot", -1);
-            float[] p = slotPos(slot);
-            if (p == null || str(s, "id", null) == null || !overRect(p[0] - ox, p[1] - oy, 18, 18)) continue;
-            if (!"ok".equals(str(s, "state", "ok"))) { notice = obj(s, "notice").size() > 0 ? obj(s, "notice") : note("err", str(s, "why", "Can't be renamed")); noticeAt = now; return true; }
-            JsonObject f = new JsonObject();
-            f.addProperty("slot", slot);
-            host.act("pick", f);
-            nameFocused = true;
+        // Like a vanilla anvil: click an item to pick it up, click the anvil slot to put it there (or drag it there and let
+        // go); shift-click moves it straight across. The same takes the item off the anvil (from either anvil slot).
+        // The item never really leaves your inventory: the server renames it where it is.
+        pressX = (int) mx;
+        pressY = (int) my;
+        dragged = false;
+        int traySlot = traySlotAt();
+        boolean overAnvil = over(L.obj("slot_in")) || over(L.obj("slot_out"));
+        if (carried != NONE) {
+            if (carried == ANVIL) {
+                if (traySlot != NONE || overTray() || !overAnvil) takeOff();
+                carried = NONE;
+                return true;
+            }
+            if (over(L.obj("slot_in"))) putOn(carried);
+            carried = NONE;   // anywhere else: it goes back to its slot
             return true;
         }
-        if (it != null && over(L.obj("slot_in"))) { // take it off the anvil
-            JsonObject f = new JsonObject();
-            f.addProperty("slot", -1);
-            host.act("pick", f);
+        if (traySlot != NONE) {
+            JsonObject s = slotData(traySlot);
+            if (s == null) return true;
+            if (!"ok".equals(str(s, "state", "ok"))) { notice = obj(s, "notice").size() > 0 ? obj(s, "notice") : note("err", str(s, "why", "Can't be renamed")); noticeAt = now; return true; }
+            if (shift) putOn(traySlot);
+            else carried = traySlot;
+            return true;
+        }
+        if (it != null && overAnvil) {
+            if (shift) takeOff();
+            else carried = ANVIL;
             return true;
         }
         if (over(L.obj("field"))) { nameFocused = it != null; return true; }
@@ -434,6 +501,42 @@ public final class EngraverView {
         return false;
     }
 
+    void putOn(int slot) {
+        JsonObject f = new JsonObject();
+        f.addProperty("slot", slot);
+        host.act("pick", f);
+        nameFocused = true;
+    }
+
+    void takeOff() {
+        JsonObject f = new JsonObject();
+        f.addProperty("slot", -1);
+        host.act("pick", f);
+    }
+
+    public float[] slotPosPublic(int slot) { return slotPos(slot); }   // for the preview tool
+
+    int traySlotAt() {
+        for (int slot = 0; slot < 36; slot++) {
+            float[] p = slotPos(slot);
+            if (p != null && overRect(p[0] - ox, p[1] - oy, 18, 18)) return slot;
+        }
+        return NONE;
+    }
+
+    boolean overTray() {
+        JsonObject t = L.obj("inv_tray");
+        String n = "inv_tray";
+        return overRect(Layout.i(t, "x", 138), Layout.i(t, "y", 129), L.texW(n), L.texH(n));
+    }
+
+    public boolean mouseDragged(double mx, double my) {
+        mouseX = (int) mx;
+        mouseY = (int) my;
+        if (carried != NONE && (Math.abs(mx - pressX) > 3 || Math.abs(my - pressY) > 3)) dragged = true;
+        return carried != NONE;
+    }
+
     boolean pressIf(String key, String id) {
         if (!over(L.obj(key))) return false;
         if (!"disabled".equals(state(id))) pressed = id;
@@ -443,6 +546,14 @@ public final class EngraverView {
     public boolean mouseReleased(double mx, double my, int button) {
         mouseX = (int) mx;
         mouseY = (int) my;
+        if (carried != NONE && dragged) {   // dragged and let go: drop it there
+            dragged = false;
+            boolean overAnvil = over(L.obj("slot_in")) || over(L.obj("slot_out"));
+            if (carried == ANVIL) { if (!overAnvil) takeOff(); }
+            else if (over(L.obj("slot_in"))) putOn(carried);
+            carried = NONE;
+            return true;
+        }
         String p = pressed;
         pressed = null;
         if (p == null) return false;

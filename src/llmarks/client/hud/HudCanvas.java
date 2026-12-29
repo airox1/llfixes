@@ -71,6 +71,17 @@ public interface HudCanvas {
         endPixels();
     }
 
+    // A vanilla particle sprite (textures/particle/<name>.png, 8x8) at native size, tinted and faded.
+    default void particle(String name, float x, float y, int rgb, float alpha) {
+        fill(x + 3, y + 3, 2, 2, Anim.argb(alpha, rgb));
+    }
+
+    // The full vanilla tooltip of the item in one of your inventory slots (0-35), as the game shows it, at the mouse.
+    // False when it can't (the preview tool), so the screen draws its own.
+    default boolean invTooltip(int slot, int mx, int my) {
+        return false;
+    }
+
     // Draw above items until endLayer (items sit at z 150+, so tooltips need a higher layer).
     default void layer(int z) {}
 

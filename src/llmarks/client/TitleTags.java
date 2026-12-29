@@ -51,12 +51,19 @@ public final class TitleTags {
 
     static final Map<UUID, Title> TITLES = new HashMap<>();
 
-    // Earned nameplates: texture size and the gap above the name plate (his spec: Bounty Hunter 1 px, Slayer 2 px).
-    record Plate(int w, int h, int gap) {}
+    // Earned nameplates (the approved art, cut from the design renders by tools/engraver/extract_nameplates.py): texture
+    // size, the gap above the name plate (Bounty Hunter 1 px, Slayer 2 px) and the plate's own height (the Bounty Hunter's
+    // blood drip hangs 2 px below its strap, beside the name).
+    // x0 = the plate's left edge from the name's centre, y0 its top from the name's top, both as placed in the approved
+    // design renders (matched pixel for pixel: the Bounty Hunter plate sits 2 px left so its body, not its handle, is centred)
+    record Plate(int w, int h, int x0, int y0) {}
 
     static final Map<String, Plate> PLATES = Map.of(
-            "bounty_hunter", new Plate(96, 19, 1),
-            "slayer", new Plate(67, 25, 2));
+            "bounty_hunter", new Plate(96, 21, -50, -21),
+            "slayer", new Plate(67, 26, -34, -29));
+
+    // set while llfixes draws the player in a screen (the Outfitter mirror): no name tags there
+    public static boolean inScreen;
 
     public static void reset() {
         TITLES.clear();
@@ -121,7 +128,16 @@ public final class TitleTags {
         if (!(e.getEntity() instanceof AbstractClientPlayer p)) return;
         if (e.canRender().isFalse()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (p == mc.getCameraEntity()) return;
+        if (inScreen) return;
+        if (p == mc.getCameraEntity()) {
+            // you: vanilla never shows your own name tag; in third person (F5) your title and name show, as others see them
+            if (mc.options.getCameraType().isFirstPerson()) return;   // the "others' titles" option is about other players
+            Title own = TITLES.get(p.getUUID());
+            if (own == null || p.isDiscrete() || p.isInvisible() || !Minecraft.renderNames()) return;
+            e.setCanRender(TriState.FALSE);
+            draw(p, e.getContent(), own, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), e.getPartialTick());
+            return;
+        }
         if (behindWall(p)) { e.setCanRender(TriState.FALSE); return; }
         Title title = TITLES.get(p.getUUID());
         if (title == null || title.text().isEmpty() && !"earned".equals(title.kind())) return;
@@ -174,7 +190,7 @@ public final class TitleTags {
             Plate pl = PLATES.get(title.id());
             if (pl != null) {
                 ResourceLocation tex = ResourceLocation.fromNamespaceAndPath("llfixes", "textures/gui/marks/titles/" + title.id() + ".png");
-                float x0 = -pl.w() / 2f, x1 = x0 + pl.w(), y1 = -1 - pl.gap(), y0 = y1 - pl.h();
+                float x0 = pl.x0(), x1 = x0 + pl.w(), y0 = pl.y0(), y1 = y0 + pl.h();
                 quad(buf.getBuffer(RenderType.textSeeThrough(tex)), m, x0, y0, x1, y1, 0x40FFFFFF, light);   // dim through cover
                 quad(buf.getBuffer(TitleRenderTypes.plate(tex)), m, x0, y0, x1, y1, 0xFFFFFFFF, light);       // normal, no depth write
             }

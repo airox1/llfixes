@@ -202,6 +202,32 @@ public final class McCanvas implements HudCanvas {
     }
 
     @Override
+    public boolean invTooltip(int slot, int mx, int my) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || slot < 0 || slot >= 36) return false;
+        net.minecraft.world.item.ItemStack st = mc.player.getInventory().getItem(slot);
+        if (st.isEmpty()) return false;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        g.renderTooltip(font, st, mx, my);
+        g.pose().popPose();
+        return true;
+    }
+
+    @Override
+    public void particle(String name, float x, float y, int rgb, float alpha) {
+        if (alpha <= 0.004f) return;
+        RenderSystem.enableBlend();
+        g.setColor(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, Math.min(1f, alpha));
+        g.pose().pushPose();
+        g.pose().translate(snap(x), snap(y), 0);
+        g.blit(ResourceLocation.withDefaultNamespace("textures/particle/" + name + ".png"), 0, 0, 0, 0, 8, 8, 8, 8);
+        g.pose().popPose();
+        g.setColor(1f, 1f, 1f, 1f);
+        RenderSystem.disableBlend();
+    }
+
+    @Override
     public int[] pixels(String name) {
         int[] p = PIXELS.computeIfAbsent(name, n -> {
             try (InputStream in = Minecraft.getInstance().getResourceManager().open(tex(n));

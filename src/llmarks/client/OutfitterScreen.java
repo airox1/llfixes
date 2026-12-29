@@ -31,8 +31,8 @@ public final class OutfitterScreen extends MarksScreen {
             }
 
             @Override
-            public void mirror(HudCanvas c, int x0, int y0, int x1, int y1, float cx, float feetY, float scale, float yawDeg) {
-                drawPlayer(x0, y0, x1, y1, cx, feetY, scale, yawDeg);
+            public void mirror(HudCanvas c, int x0, int y0, int x1, int y1, float cx, float feetY, float scale, float yawDeg, boolean walking) {
+                drawPlayer(x0, y0, x1, y1, cx, feetY, scale, yawDeg, walking);
             }
         });
     }
@@ -55,7 +55,24 @@ public final class OutfitterScreen extends MarksScreen {
 
     private GuiGraphics g;
 
-    void drawPlayer(int x0, int y0, int x1, int y1, float cx, float feetY, float scale, float yawDeg) {
+    // WalkAnimationState's fields, so the mirror can play a walk on the spot and put yours back after
+    private static java.lang.reflect.Field fSpeedOld, fSpeed, fPos;
+
+    static {
+        try {
+            Class<?> w = net.minecraft.world.entity.WalkAnimationState.class;
+            fSpeedOld = w.getDeclaredField("speedOld");
+            fSpeed = w.getDeclaredField("speed");
+            fPos = w.getDeclaredField("position");
+            fSpeedOld.setAccessible(true);
+            fSpeed.setAccessible(true);
+            fPos.setAccessible(true);
+        } catch (Throwable t) {
+            fSpeedOld = fSpeed = fPos = null;
+        }
+    }
+
+    void drawPlayer(int x0, int y0, int x1, int y1, float cx, float feetY, float scale, float yawDeg, boolean walking) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (p == null || g == null) return;
         g.enableScissor(Math.round(x0 * k), Math.round(y0 * k), Math.round(x1 * k), Math.round(y1 * k));
@@ -70,7 +87,34 @@ public final class OutfitterScreen extends MarksScreen {
         Quaternionf cam = new Quaternionf().rotateX(0);
         pose.mul(cam);
         float s = scale / p.getScale();
-        InventoryScreen.renderEntityInInventory(g, cx, feetY, s, new Vector3f(0, 0, 0), pose, cam, p);
+        float[] walk = null;
+        if (walking && fPos != null) {
+            try {
+                var wa = p.walkAnimation;
+                walk = new float[]{fSpeedOld.getFloat(wa), fSpeed.getFloat(wa), fPos.getFloat(wa)};
+                float t = net.minecraft.Util.getMillis() / 50f * 0.62f;   // a steady walking pace
+                fSpeedOld.setFloat(wa, 0.85f);
+                fSpeed.setFloat(wa, 0.85f);
+                fPos.setFloat(wa, t);
+            } catch (Throwable ignored) {
+                walk = null;
+            }
+        }
+        TitleTags.inScreen = true;
+        try {
+            InventoryScreen.renderEntityInInventory(g, cx, feetY, s, new Vector3f(0, 0, 0), pose, cam, p);
+        } finally {
+            TitleTags.inScreen = false;
+            if (walk != null) {
+                try {
+                    var wa = p.walkAnimation;
+                    fSpeedOld.setFloat(wa, walk[0]);
+                    fSpeed.setFloat(wa, walk[1]);
+                    fPos.setFloat(wa, walk[2]);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
         p.yBodyRot = bodyRot;
         p.setYRot(yRot);
         p.setXRot(xRot);

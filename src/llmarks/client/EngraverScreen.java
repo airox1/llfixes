@@ -59,6 +59,11 @@ public final class EngraverScreen extends MarksScreen {
     }
 
     @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        return view.mouseDragged(mx, my) || super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
     public boolean charTyped(char ch, int modifiers) {
         return view.charTyped(ch) || super.charTyped(ch, modifiers);
     }
@@ -66,6 +71,7 @@ public final class EngraverScreen extends MarksScreen {
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
         mods();
+        if (key == 256 && view.closeCarried()) return true;
         if (view.keyPressed(key)) return true;
         // while typing a name, the inventory key types a letter instead of closing the screen
         if (view.typing() && key != 256) return true;

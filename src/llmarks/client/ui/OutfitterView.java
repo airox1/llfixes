@@ -23,7 +23,7 @@ public final class OutfitterView {
         void act(String action, JsonObject fields);
 
         // Draw the player model in the mirror (clip box, centre x, feet y, scale, turn in degrees). The preview draws a stand-in.
-        void mirror(HudCanvas c, int x0, int y0, int x1, int y1, float cx, float feetY, float scale, float yawDeg);
+        void mirror(HudCanvas c, int x0, int y0, int x1, int y1, float cx, float feetY, float scale, float yawDeg, boolean walking);
     }
 
     static final String[] KIND_WORD = {"title", "name colour", "join message", "trail", "statue"};
@@ -144,7 +144,7 @@ public final class OutfitterView {
             L.draw(c, "wip", ox + Layout.i(w, "x", 72), oy + Layout.i(w, "y", 86), 1f);
         } else {
             drawList(c);
-            drawChatBox(c);
+            if (!"trails".equals(tab)) drawChatBox(c);   // a trail is seen in the mirror, not in chat
             drawBay(c);
         }
         drawBalance(c);
@@ -276,13 +276,13 @@ public final class OutfitterView {
         List<String[]> segs = new ArrayList<>();   // text, colour
         switch (tab) {
             case "titles": {
-                segs.add(new String[]{"[" + str(pk, "name", "") + "] ", hex(rgbOf(pk, 0xFFFFFF))});
+                addTitle(segs, pk);
                 segs.add(new String[]{me(), hex(nameCol)});
                 segs.add(new String[]{": Hello!", hex(0xFFFFFF)});
                 break;
             }
             case "colors": {
-                if (wornTitle != null) segs.add(new String[]{"[" + str(wornTitle, "name", "") + "] ", hex(rgbOf(wornTitle, 0xFFFFFF))});
+                if (wornTitle != null) addTitle(segs, wornTitle);
                 segs.add(new String[]{me(), hex(rgbOf(pk, 0xFFFFFF))});
                 segs.add(new String[]{": Hello!", hex(0xFFFFFF)});
                 break;
@@ -317,6 +317,19 @@ public final class OutfitterView {
             c.text(s, Math.round(x + cx), Math.round(top + line * 10), 0xFF000000 | (Integer) wd[1]);
             cx += c.width(s);
         }
+    }
+
+    // a title as it shows in chat: Marks titles in grey brackets, earned ones with their glyph and their own bracket colour
+    static void addTitle(List<String[]> segs, JsonObject t) {
+        String id = str(t, "id", "");
+        int title = rgbOf(t, 0xFFFFFF), br = 0xAAAAAA;
+        String glyph = null;
+        if ("bounty_hunter".equals(id)) { glyph = "\ue7a0"; br = 0xA46E42; title = 0xECDEBE; }
+        else if ("slayer".equals(id)) { glyph = "\ue7a1"; br = 0x962422; title = 0xE24038; }
+        if (glyph != null) segs.add(new String[]{glyph + " ", hex(0xFFFFFF)});
+        segs.add(new String[]{"[", hex(br)});
+        segs.add(new String[]{str(t, "name", ""), hex(title)});
+        segs.add(new String[]{"] ", hex(br)});
     }
 
     // ---- the button bar ----
@@ -375,7 +388,7 @@ public final class OutfitterView {
         int x0 = Layout.i(mr, "x0", 232), y0 = Layout.i(mr, "y0", 50), x1 = Layout.i(mr, "x1", 345), y1 = Layout.i(mr, "y1", 257);
         float cx = ox + Layout.i(mr, "cx", 289), feet = oy + Layout.i(mr, "feet", 250);
         if (!"statues".equals(tab)) {
-            host.mirror(c, (int) ox + x0, (int) oy + y0, (int) ox + x1, (int) oy + y1, cx, feet, Layout.f(mr, "scale", 64), yaw * 180f);
+            host.mirror(c, (int) ox + x0, (int) oy + y0, (int) ox + x1, (int) oy + y1, cx, feet, Layout.f(mr, "scale", 64), yaw * 180f, "trails".equals(tab));
             drawTrail(c, cx, feet, x0, y0, x1, y1);
             drawPlate(c, cx, oy + Layout.i(mr, "plate_y", 118));
         }
@@ -404,8 +417,9 @@ public final class OutfitterView {
             if (title != null && "earned".equals(str(title, "kind", ""))) {
                 // the earned nameplate art, as it shows above your name tag in the world
                 String id = str(title, "id", "");
-                int[] wh = "slayer".equals(id) ? new int[]{67, 25, 2} : "bounty_hunter".equals(id) ? new int[]{96, 19, 1} : null;
-                if (wh != null) c.sprite("titles/" + id, Math.round(cx - wh[0] / 2f), y - 1 - wh[2] - wh[1], 0, 0, wh[0], wh[1], wh[0], wh[1], 1f, 1f, 0xFFFFFF);
+                // w, h, left from the name's centre, top from the name's top: the same as TitleTags.PLATES (the approved renders)
+                int[] wh = "slayer".equals(id) ? new int[]{67, 26, -34, -29} : "bounty_hunter".equals(id) ? new int[]{96, 21, -50, -21} : null;
+                if (wh != null) c.sprite("titles/" + id, Math.round(cx) + wh[2], y + wh[3], 0, 0, wh[0], wh[1], wh[0], wh[1], 1f, 1f, 0xFFFFFF);
                 else {
                     String t = str(title, "name", "");
                     c.text(t, Math.round(cx - c.width(t) / 2f), y - 11, 0xFF000000 | rgbOf(title, 0xECDEBE), 0x00000000);
@@ -415,38 +429,45 @@ public final class OutfitterView {
         c.text(name, Math.round(cx - nw / 2f), y, 0xFF000000 | nc, 0x00000000);
     }
 
-    // trails as little pixel particles around your feet (the in-game trail uses the real particles)
+    // the trail at your feet in the mirror, with the game's own particle sprites (you walk on the spot on the Trails tab)
+    record Trail(String[] tex, int[] rgb, boolean falls, float rise) {}
+
+    static Trail trailOf(String id, String particle) {
+        String[] sga = new String[26];
+        for (int i = 0; i < 26; i++) sga[i] = "sga_" + (char) ('a' + i);
+        switch (id) {
+            case "sprout": return new Trail(new String[]{"glint"}, new int[]{0xFFFFFF}, false, 18);
+            case "embers": return new Trail(new String[]{"flame", "flame", "generic_2"}, new int[]{0xFFFFFF, 0xFFFFFF, 0x9A9A9A}, false, 24);
+            case "bubbles": return new Trail(new String[]{"bubble"}, new int[]{0xFFFFFF}, false, 26);
+            case "snowfall": return new Trail(new String[]{"generic_1", "generic_2"}, new int[]{0xFFFFFF}, true, 28);
+            case "glyphs": return new Trail(sga, new int[]{0xE6E6FF, 0xD8CCFF, 0xFFFFFF}, false, 22);
+            case "ash": return new Trail(new String[]{"generic_0", "generic_1"}, new int[]{0x5A5A5A, 0x787878, 0x404040}, true, 26);
+            case "weeping": return new Trail(new String[]{"drip_hang"}, new int[]{0x8208F5}, true, 14);
+            case "notes": return new Trail(new String[]{"note"}, new int[]{0x5AE05A, 0xF05AB4, 0x5AB4F0, 0xF0D25A, 0xFF7A3C}, false, 26);
+            default: {
+                String n = particle.contains(":") ? particle.substring(particle.indexOf(':') + 1) : particle;
+                return new Trail(new String[]{n.isEmpty() ? "generic_0" : n}, new int[]{0xFFFFFF}, false, 20);
+            }
+        }
+    }
+
     void drawTrail(HudCanvas c, float cx, float feet, int x0, int y0, int x1, int y1) {
         JsonObject t = "trails".equals(tab) ? pickedItem() : worn("trails");
         if (t == null) return;
-        int[] cols = trailColours(str(t, "id", ""), str(t, "particle", ""));
+        Trail tr = trailOf(str(t, "id", ""), str(t, "particle", ""));
         c.clip((int) ox + x0, (int) oy + y0, (int) ox + x1, (int) oy + y1);
-        for (int i = 0; i < 14; i++) {
-            long seed = i * 7919L;
-            float life = 1600 + (seed % 700);
+        for (int i = 0; i < 9; i++) {
+            long seed = i * 7919L + 17;
+            float life = 1400 + (seed % 600);
             float age = ((now + seed * 13) % (long) life) / life;
-            float px = cx + ((seed * 31 % 41) - 20) + (float) Math.sin((now + seed) / 300.0) * 2;
-            boolean falls = str(t, "particle", "").contains("dripping") || "snowfall".equals(str(t, "id", "")) || "ash".equals(str(t, "id", ""));
-            float py = falls ? feet - 30 + age * 34 : feet - age * 26;
-            int col = cols[i % cols.length];
-            int a = Math.round(255 * (1 - age * age));
-            c.fill(Math.round(px), Math.round(py), 2, 2, (a << 24) | col);
+            float px = cx - 4 + ((seed * 31 % 37) - 18) + (float) Math.sin((now + seed) / 340.0) * 2;
+            float py = tr.falls() ? feet - tr.rise() - 4 + age * (tr.rise() + 2) : feet - 6 - age * tr.rise();
+            String tex = tr.tex()[(int) ((seed / 7) % tr.tex().length)];
+            int col = tr.rgb()[i % tr.rgb().length];
+            float a = age < 0.15f ? age / 0.15f : 1 - (age - 0.15f) / 0.85f;
+            c.particle(tex, Math.round(px), Math.round(py), col, Math.max(0, a));
         }
         c.endClip();
-    }
-
-    static int[] trailColours(String id, String particle) {
-        switch (id) {
-            case "sprout": return new int[]{0x6BE05A, 0x3FA83A, 0xB6F59C};
-            case "embers": return new int[]{0xFFB43C, 0xFF6A1E, 0x8C8C8C};
-            case "bubbles": return new int[]{0xBFE6FF, 0x7EC4F2, 0xFFFFFF};
-            case "snowfall": return new int[]{0xFFFFFF, 0xE4F0FF};
-            case "glyphs": return new int[]{0xC8B4FF, 0xFFFFFF, 0x8E7CF0};
-            case "ash": return new int[]{0x6E6E6E, 0x9A9A9A, 0x4A4A4A};
-            case "weeping": return new int[]{0x8E3CE0, 0x5E1E9E};
-            case "notes": return new int[]{0x5AE05A, 0xF05AB4, 0x5AB4F0, 0xF0D25A};
-            default: return new int[]{0xFFFFFF};
-        }
     }
 
     // ---- balance in the left drawer ----
