@@ -79,6 +79,7 @@ public final class TitleTags {
             }
             TITLES.put(u, new Title(str(o, "kind", "marks"), str(o, "id", ""), str(o, "text", ""), rgb));
         }
+        if (TitleDummy.dummy != null) TitleDummy.apply();   // TEST ONLY: keep the test dummy's title
     }
 
     static String str(JsonObject o, String k, String d) {

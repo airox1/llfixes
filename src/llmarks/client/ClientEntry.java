@@ -25,6 +25,7 @@ public final class ClientEntry {
         NeoForge.EVENT_BUS.addListener(ItemTips::onTooltip);
         NeoForge.EVENT_BUS.addListener(ItemTips::onRender);
         NeoForge.EVENT_BUS.addListener(TitleTags::onNameTag);
+        TitleDummy.register(); // TEST ONLY: /lltest dummy, remove before release
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingIn);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingOut);
     }
@@ -34,12 +35,14 @@ public final class ClientEntry {
         MarksHud.reset();
         ItemTips.reset();
         TitleTags.reset();
+        TitleDummy.reset();
         MarksClient.sendHello();
     }
 
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ItemTips.reset();
         TitleTags.reset();
+        TitleDummy.reset();
         MarksClient.reset();
         MarksHud.reset();
     }

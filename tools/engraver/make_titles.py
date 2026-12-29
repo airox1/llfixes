@@ -49,12 +49,14 @@ for ch in 'Slayer':
             if b == '1': px[x0 + i, 7 + j] = (236, 222, 190, 255)
     x0 += len(g[0]) + 1
 save(im, 'textures/gui/marks/titles/slayer.png')
-# glyphs: crosshair (light iron ring + 4 ticks, dark edging, red dot) and skull (bone, dark red stitching), 7x7 each
+# glyphs: Bounty Hunter = solid bone disc, dark cross-hairs cut in, red centre, dark outline, lit top-left (his change Dec 29);
+# Slayer = skull (bone, dark red stitching). 7x7 each.
 g = Image.new('RGBA', (14, 7), (0, 0, 0, 0)); q = g.load()
-for (x, y) in [(2, 1), (3, 1), (4, 1), (1, 2), (5, 2), (1, 3), (5, 3), (1, 4), (5, 4), (2, 5), (3, 5), (4, 5)]: q[x, y] = (196, 200, 210, 255)
-for (x, y) in [(3, 0), (0, 3), (6, 3), (3, 6)]: q[x, y] = (150, 154, 166, 255)
-for (x, y) in [(2, 2), (4, 2), (2, 4), (4, 4)]: q[x, y] = (40, 40, 48, 255)
-q[3, 3] = (226, 40, 40, 255)
+D = ['..ooo..', '.oLcBo.', 'oLLcBBo', 'occRcco', 'oBBcBSo', '.oBcSo.', '..ooo..']
+CO = {'o': (40, 30, 24), 'L': (250, 242, 222), 'B': (236, 222, 190), 'S': (190, 170, 132), 'c': (52, 40, 32), 'R': (226, 40, 40)}
+for j, row in enumerate(D):
+    for i, ch in enumerate(row):
+        if ch in CO: q[i, j] = CO[ch] + (255,)
 S = ['.BBBBB.', 'BBBBBBB', 'BdBBBdB', 'BdBBBdB', '.BBrBB.', '.BrBrB.', '..BBB..']
 for j, row in enumerate(S):
     for i, ch in enumerate(row):
