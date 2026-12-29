@@ -1,0 +1,11 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "llfixes:font/title_glyphs.png",
+      "height": 7,
+      "ascent": 7,
+      "chars": ["\ue7a0\ue7a1"]
+    }
+  ]
+}

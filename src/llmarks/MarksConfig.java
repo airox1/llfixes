@@ -39,6 +39,7 @@ public final class MarksConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.EnumValue<BalanceMode> BALANCE;
     public static final ModConfigSpec.EnumValue<ToastMode> TOASTS;
+    public static final ModConfigSpec.BooleanValue OTHER_TITLES;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -46,6 +47,8 @@ public final class MarksConfig {
                 .defineEnum("showMarksBalance", BalanceMode.ON_CHANGE);
         TOASTS = b.comment("Marks messages as toasts (ON) or as chat lines (CHAT_ONLY).")
                 .defineEnum("marksToasts", ToastMode.ON);
+        OTHER_TITLES = b.comment("Show other players' titles above their name tags (his spec Dec 29). Chat and TAB titles always show.")
+                .define("showOtherTitles", true);
         SPEC = b.build();
     }
 
@@ -56,6 +59,14 @@ public final class MarksConfig {
             return BALANCE.get();
         } catch (Throwable t) {
             return BalanceMode.ON_CHANGE; // not loaded yet
+        }
+    }
+
+    public static boolean otherTitles() {
+        try {
+            return OTHER_TITLES.get();
+        } catch (Throwable t) {
+            return true;
         }
     }
 

@@ -24,6 +24,7 @@ public final class ClientEntry {
         // Item tooltips (Dec 28): our skins for notes and build-only blocks, Shift for value on the rest.
         NeoForge.EVENT_BUS.addListener(ItemTips::onTooltip);
         NeoForge.EVENT_BUS.addListener(ItemTips::onRender);
+        NeoForge.EVENT_BUS.addListener(TitleTags::onNameTag);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingIn);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingOut);
     }
@@ -32,11 +33,13 @@ public final class ClientEntry {
         MarksClient.reset();
         MarksHud.reset();
         ItemTips.reset();
+        TitleTags.reset();
         MarksClient.sendHello();
     }
 
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ItemTips.reset();
+        TitleTags.reset();
         MarksClient.reset();
         MarksHud.reset();
     }
