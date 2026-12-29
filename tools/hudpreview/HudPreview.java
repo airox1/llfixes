@@ -428,6 +428,7 @@ public final class HudPreview {
         else if (sc.equals("bank1")) bank1(out);
         else if (sc.equals("stall")) stall(out);
         else if (sc.equals("engraver")) engraver(out);
+        else if (sc.equals("outfitter")) outfitter(out);
         else if (sc.equals("tips")) tips(out);
         else if (sc.equals("bank2")) bank2(out);
         else if (sc.equals("items")) items(out, args[4].split(","));
@@ -686,6 +687,66 @@ public final class HudPreview {
             int ox = Math.round((W - 336) / 2f) - 3, oy = Math.round((H - 206) / 2f) - 15;
             int mx = (Integer) sh[5], my = (Integer) sh[6];
             v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 10000 + (Long) sh[7]);
+            ImageIO.write(img, "png", out.resolve(sh[0] + ".png").toFile());
+        }
+    }
+
+
+    // The Outfitter (approved wardrobe, Dec 25): tabs, tags, mirror, button bar, confirm, strip, at his x4 prices.
+    static void outfitter(Path out) throws Exception {
+        String titles = "'titles':[{'id':'wanderer','name':'Wanderer','rgb':[176,226,255],'kind':'marks','price':4000,'state':'owned','tip':'A title shown before your name in chat and above your head.'},"
+                + "{'id':'wayfarer','name':'Wayfarer','rgb':[96,226,196],'kind':'marks','price':16000,'state':'worn','tip':'A title shown before your name in chat and above your head.'},"
+                + "{'id':'sweetpea','name':'Sweetpea','rgb':[255,166,210],'kind':'marks','price':4000,'state':'buy','tip':'A title shown before your name in chat and above your head.'},"
+                + "{'id':'legend','name':'Legend','rgb':[255,170,0],'kind':'marks','price':60000,'state':'buy','tip':'A title shown before your name in chat and above your head.'},"
+                + "{'id':'chicken_whisperer','name':'Chicken Whisperer','rgb':[255,168,136],'kind':'marks','price':6000,'state':'buy','tip':'A title shown before your name in chat and above your head.'},"
+                + "{'id':'lost_again','name':'Lost Again','rgb':[160,236,128],'kind':'marks','price':4000,'state':'buy'},"
+                + "{'id':'bounty_hunter','name':'Bounty Hunter','rgb':[236,222,190],'kind':'earned','state':'locked','how':'claim 5 bounties'}]";
+        String colors = "'colors':[{'id':'white','name':'White','rgb':[255,255,255],'price':0,'state':'worn'},{'id':'gold','name':'Gold','rgb':[255,170,0],'price':12000,'state':'owned'},"
+                + "{'id':'aqua','name':'Aqua','rgb':[85,255,255],'price':6000,'state':'buy'},{'id':'red','name':'Red','rgb':[255,85,85],'price':12000,'state':'buy'},"
+                + "{'id':'green','name':'Green','rgb':[85,255,85],'price':6000,'state':'buy','tip':'Your name in this colour in chat and the TAB list.'},{'id':'light_purple','name':'Light purple','rgb':[255,85,255],'price':12000,'state':'buy'}]";
+        String joins = "'joins':[{'id':'wandered','text':'{name} wandered in','price':4000,'state':'owned'},{'id':'hopped','text':'{name} hopped in','price':4000,'state':'buy'},"
+                + "{'id':'edge','text':'{name} is back from the edge of the map','price':14000,'state':'buy'},{'id':'valuables','text':'{name} is back. Hide your valuables.','price':20000,'state':'buy'},{'id':'static','text':'Static crackles. {name} is back.','price':14000,'state':'buy'}]";
+        String trails = "'trails':[{'id':'sprout','name':'Sprout','particle':'minecraft:happy_villager','price':12000,'state':'buy','tip':'Green sparkles at your feet while you walk.'},"
+                + "{'id':'embers','name':'Embers','particle':'minecraft:flame','price':24000,'state':'buy','tip':'Small flames and smoke at your feet while you walk.'},{'id':'bubbles','name':'Bubbles','price':12000,'state':'buy'},"
+                + "{'id':'snowfall','name':'Snowfall','price':16000,'state':'buy'},{'id':'notes','name':'Notes','price':16000,'state':'buy'}]";
+        String base = "{'v':1,'bal':18450,'me':'itsairo','lists':{" + titles + "," + colors + "," + joins + "," + trails + ",'statues':[]},'statuesWip':true";
+        Object[][] shots = {
+                // name, model, tab, pick, yaw, confirm, notice, mouse x/y on the wardrobe (-1 none)
+                {"o1_titles", base + "}", "titles", "sweetpea", 0f, false, null, -1, -1},
+                {"o2_colors_tip", base + "}", "colors", "gold", 0f, false, null, 150, 160},
+                {"o3_joins_bought", base + ",'undo':{'id':'hopped','tab':'joins','ms':9000}}", "joins", "edge", 0f, false, "{'kind':'ok','text':'Bought. It plays when you join.'}", -1, -1},
+                {"o4_trails", base + "}", "trails", "embers", 0.45f, false, null, -1, -1},
+                {"o5_statues", base + "}", "statues", null, 0f, false, null, -1, -1},
+                {"o6_confirm", base + "}", "titles", "chicken_whisperer", 0f, true, null, -1, -1},
+                {"o7_poor", base + "}", "titles", "legend", 0f, false, "{'kind':'err','text':'Not enough Marks'}", -1, -1},
+                {"o8_tab_tip", base + "}", "titles", "bounty_hunter", 0f, false, null, 112, 48},
+        };
+        for (Object[] sh : shots) {
+            int W = 400, H = 360, scale = 2;
+            llmarks.client.ui.OutfitterView v = new llmarks.client.ui.OutfitterView(layout("outfitter"), new llmarks.client.ui.OutfitterView.Host() {
+                public void act(String a, com.google.gson.JsonObject f) {}
+                public void mirror(HudCanvas c, int x0, int y0, int x1, int y1, float cx, float feet, float sc, float yaw) {
+                    // stand-in for the 3D player the game draws here
+                    float u = sc * 1.8f / 32f, k = (float) Math.abs(Math.cos(Math.toRadians(yaw))) * 0.75f + 0.25f;
+                    int[][] parts = {{-4, 24, 8, 8, 0xC8946E}, {-4, 12, 8, 12, 0x2FA4A8}, {-8, 12, 4, 12, 0xC8946E}, {4, 12, 4, 12, 0xC8946E}, {-4, 0, 4, 12, 0x3A3A9A}, {0, 0, 4, 12, 0x34348A}};
+                    c.clip(x0, y0, x1, y1);
+                    for (int[] p : parts) c.fill(Math.round(cx + p[0] * u * k), Math.round(feet - (p[1] + p[3]) * u), Math.round(p[2] * u * k), Math.round(p[3] * u), 0xFF000000 | p[4]);
+                    c.fill(Math.round(cx - 4 * u * k), Math.round(feet - 32 * u), Math.round(8 * u * k), Math.round(3 * u), 0xFF4A2E1A);
+                    c.endClip();
+                }
+            });
+            BufferedImage img0 = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            v.render(new Canvas(img0, scale), W, H, -1000, -1000, 9000);
+            v.setModel(J((String) sh[1]));
+            v.previewTab((String) sh[2], (String) sh[3], (Float) sh[4], (Boolean) sh[5]);
+            v.render(new Canvas(img0, scale), W, H, -1000, -1000, 9500);
+            if (sh[6] != null) v.setNotice(J((String) sh[6]));
+            BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
+            Canvas c = new Canvas(img, scale);
+            c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
+            int ox = Math.round((W - 381) / 2f) - 2, oy = Math.round((H - 347) / 2f) - 1;
+            int mx = (Integer) sh[7], my = (Integer) sh[8];
+            v.render(c, W, H, mx < 0 ? -1000 : ox + mx, my < 0 ? -1000 : oy + my, 10200);
             ImageIO.write(img, "png", out.resolve(sh[0] + ".png").toFile());
         }
     }

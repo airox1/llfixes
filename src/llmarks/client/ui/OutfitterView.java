@@ -1,0 +1,785 @@
+package llmarks.client.ui;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import llmarks.client.hud.Anim;
+import llmarks.client.hud.HudCanvas;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+// The Outfitter (his approved wardrobe design, Dec 25; built Dec 29): an open wardrobe. Left side: five banner tabs
+// (titles, name colours, join messages, trails, statues), five price tags on a rail, a chat-style preview box, the
+// Buy / Equip / Unequip bar with undo, and the balance in the left drawer. Right side: a mirror with your own 3D player,
+// turned by a centred slider; the picked title and name colour show above your head and the trail at your feet.
+// Messages show on a strip across the right drawer. Statues ship as the "Under construction" page (his call).
+// Draws what the server sends (prices, states, balance) and never works out a price.
+// Plain Java: OutfitterScreen wraps it in the game. Format: screens-link/outfitter-v1-format.txt.
+public final class OutfitterView {
+    public interface Host {
+        void act(String action, JsonObject fields);
+
+        // Draw the player model in the mirror (clip box, centre x, feet y, scale, turn in degrees). The preview draws a stand-in.
+        void mirror(HudCanvas c, int x0, int y0, int x1, int y1, float cx, float feetY, float scale, float yawDeg);
+    }
+
+    static final String[] KIND_WORD = {"title", "name colour", "join message", "trail", "statue"};
+
+    final Layout L;
+    final Host host;
+    JsonObject model;
+    float ox, oy;
+    int mouseX = -1000, mouseY = -1000, sw, sh;
+    long now;
+
+    String tab = "titles";
+    String prevTab = null;
+    long tabAt = -100000;
+    final Map<String, String> picked = new HashMap<>();
+    float scroll = 0, scrollTo = 0;
+    float yaw = 0;            // -1..1 on the slider
+    boolean draggingSlider, draggingScroll;
+    String pressed;
+    JsonObject confirm;       // the item waiting on "Buy this ...?"
+
+    public OutfitterView(Layout layout, Host host) {
+        this.L = layout;
+        this.host = host;
+    }
+
+    // ---- model ----
+
+    public void setModel(JsonObject m) {
+        JsonObject prev = model;
+        model = m;
+        if (prev == null) {
+            String t = str(m, "tab", "titles");
+            tab = t;
+        }
+        long b = (long) num(m, "bal", 0);
+        if (prev == null) { balFrom = b; balTo = b; balAt = -100000; }
+        else if (b != balTo) { balFrom = shownBalance(now); balTo = b; balAt = now; }
+        if (m.has("undo") && m.get("undo").isJsonObject()) undoEnd = now + (long) num(obj(m, "undo"), "ms", 10000);
+        else undoEnd = -1;
+        if (m.has("notice") && m.get("notice").isJsonObject()) setNotice(m.getAsJsonObject("notice"));
+    }
+
+    JsonObject notice;
+    long noticeAt = -100000;
+    JsonObject lastNoticeRef;
+
+    public void setNotice(JsonObject n) {
+        if (n != null && n != lastNoticeRef) {
+            lastNoticeRef = n;
+            notice = n;
+            noticeAt = now;
+        }
+    }
+
+    long balFrom, balTo, balAt = -100000;
+
+    long shownBalance(long t) {
+        float p = Anim.clamp01((t - balAt) / 400f);
+        float e = 1 - (1 - p) * (1 - p);
+        return Math.round(balFrom + (balTo - balFrom) * (double) e);
+    }
+
+    long undoEnd = -1;
+
+    boolean undoOpen() {
+        return undoEnd > now;
+    }
+
+    List<JsonObject> items() {
+        List<JsonObject> out = new ArrayList<>();
+        for (JsonElement e : arr(obj(model, "lists"), tab)) if (e.isJsonObject()) out.add(e.getAsJsonObject());
+        return out;
+    }
+
+    JsonObject pickedItem() {
+        List<JsonObject> it = items();
+        if (it.isEmpty()) return null;
+        String id = picked.get(tab);
+        if (id != null) for (JsonObject o : it) if (id.equals(str(o, "id", ""))) return o;
+        for (JsonObject o : it) if ("worn".equals(str(o, "state", ""))) return o;
+        return it.get(0);
+    }
+
+    JsonObject worn(String t) {
+        for (JsonElement e : arr(obj(model, "lists"), t)) {
+            JsonObject o = e.getAsJsonObject();
+            if ("worn".equals(str(o, "state", ""))) return o;
+        }
+        return null;
+    }
+
+    int tabIndex(String t) {
+        JsonArray ids = obj(L.root, "tabs").getAsJsonArray("ids");
+        for (int i = 0; i < ids.size(); i++) if (ids.get(i).getAsString().equals(t)) return i;
+        return 0;
+    }
+
+    // ---- render ----
+
+    public void render(HudCanvas c, int screenW, int screenH, int mx, int my, long now) {
+        this.now = now;
+        sw = screenW;
+        sh = screenH;
+        mouseX = mx;
+        mouseY = my;
+        JsonObject ct = L.obj("content");
+        int cx0 = Layout.i(ct, "x0", 2), cy0 = Layout.i(ct, "y0", 1), cx1 = Layout.i(ct, "x1", 383), cy1 = Layout.i(ct, "y1", 348);
+        ox = Math.round((screenW - (cx1 - cx0)) / 2f) - cx0;
+        oy = Math.round((screenH - (cy1 - cy0)) / 2f) - cy0;
+        scroll += (scrollTo - scroll) * 0.35f;
+        if (Math.abs(scrollTo - scroll) < 0.3f) scroll = scrollTo;
+        L.draw(c, "bg", ox, oy, 1f);
+        drawMirror(c);
+        drawTabs(c);
+        if ("statues".equals(tab)) {
+            JsonObject w = L.obj("wip");
+            L.draw(c, "wip", ox + Layout.i(w, "x", 72), oy + Layout.i(w, "y", 86), 1f);
+        } else {
+            drawList(c);
+            drawChatBox(c);
+            drawBay(c);
+        }
+        drawBalance(c);
+        drawStrip(c);
+        if (confirm != null) drawConfirm(c);
+        else drawTooltip(c);
+    }
+
+    // banners: the open one hangs 12 px lower; switching slides the old one up and the new one down over 150 ms
+    void drawTabs(HudCanvas c) {
+        JsonObject t = L.obj("tabs");
+        JsonArray ids = t.getAsJsonArray("ids"), xs = t.getAsJsonArray("x");
+        int y = Layout.i(t, "y", 29), grow = Layout.i(t, "grow", 12);
+        float p = Anim.easeOutCubic(Anim.clamp01((now - tabAt) / 150f));
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i).getAsString();
+            int x = xs.get(i).getAsInt();
+            float g;
+            if (id.equals(tab)) g = prevTab == null ? 1 : p;
+            else if (id.equals(prevTab)) g = 1 - p;
+            else g = 0;
+            boolean hover = confirm == null && overRect(x + 1, y, 23, 36 + (id.equals(tab) ? grow : 0));
+            if (g > 0.01f) {
+                int shift = Math.round((1 - g) * grow);
+                c.clip((int) (ox + x), (int) (oy + y), (int) (ox + x + 26), (int) (oy + y + 36 + grow + 2));
+                L.draw(c, "tab_" + id + "_open", ox + x, oy + y - shift, 1f);
+                c.endClip();
+            } else {
+                L.draw(c, "tab_" + id, ox + x, oy + y + (hover ? 2 : 0), 1f);
+                if (hover) c.fill(ox + x + 1, oy + y, 22, 2, 0xFF2A1A10);   // the rod shows above a lowered banner
+            }
+        }
+    }
+
+    // price tags hang on the rail; the picked one sits 2 px out with brighter stitching
+    void drawList(HudCanvas c) {
+        JsonObject lf = L.obj("list_frame"), ls = L.obj("list");
+        L.draw(c, "list_frame", ox + Layout.i(lf, "x", 70), oy + Layout.i(lf, "y", 83), 1f);
+        int x0 = Layout.i(ls, "x0", 78), y0 = Layout.i(ls, "y0", 92), x1 = Layout.i(ls, "x1", 198), y1 = Layout.i(ls, "y1", 196);
+        int tx = Layout.i(ls, "tag_x", 79), ty = Layout.i(ls, "tag_y", 93), pitch = Layout.i(ls, "pitch", 21);
+        List<JsonObject> it = items();
+        JsonObject pk = pickedItem();
+        long bal = (long) num(model, "bal", 0);
+        c.clip((int) (ox + x0), (int) (oy + y0), (int) (ox + x1), (int) (oy + y1));
+        for (int i = 0; i < it.size(); i++) {
+            JsonObject o = it.get(i);
+            float y = ty + i * pitch - scroll;
+            if (y > y1 || y + 21 < y0) continue;
+            boolean isPicked = o == pk;
+            boolean hover = !isPicked && confirm == null && overRect(x0, Math.max(y0, y), x1 - x0 - 2, 20) && overRect(x0, y0, x1 - x0, y1 - y0);
+            float x = tx + (isPicked ? Layout.i(ls, "picked_dx", 2) : hover ? 1 : 0);
+            float yy = y + (isPicked ? Layout.i(ls, "picked_dy", -1) : 0);
+            L.draw(c, isPicked ? "tag_picked" : "tag", ox + x, oy + yy, 1f);
+            String st = str(o, "state", "buy");
+            boolean locked = "locked".equals(st);
+            int col = labelColour(o);
+            if (locked) col = Anim.lerpRgb(col, 0x6E5E4E, 0.45f);
+            String label = label(o);
+            int right = Layout.i(ls, "right", 110);
+            String side;
+            int sideW;
+            long price = (long) num(o, "price", 0);
+            if ("worn".equals(st)) { side = null; sideW = 13; }
+            else if ("owned".equals(st)) { side = "Owned"; sideW = c.width(side) + 3; }
+            else if (locked) { side = "Earned"; sideW = c.width(side) + 3; }
+            else { side = Anim.commas(price); sideW = c.width(side) + 14; }
+            int room = right - Layout.i(ls, "text_x", 12) - sideW - 2;
+            label = fit(c, label, room);
+            c.text(label, ox + x + Layout.i(ls, "text_x", 12) + (isPicked ? 1 : 0), oy + yy + Layout.i(ls, "text_y", 5), 0xFF000000 | col);
+            float ry = oy + yy + Layout.i(ls, "text_y", 5);
+            if ("worn".equals(st)) L.draw(c, "check", ox + x + Layout.i(ls, "check_x", 102), oy + yy + Layout.i(ls, "check_y", 4), 1f);
+            else if ("owned".equals(st) || locked) c.text(side, ox + x + right - c.width(side), ry, 0xFFA89A86);
+            else {
+                int pr = Layout.i(ls, "price_right", 99);
+                c.text(side, ox + x + pr - c.width(side), ry, price > bal ? 0xFFF05050 : 0xFFF6CE5C);
+                L.draw(c, "coin", ox + x + Layout.i(ls, "coin_x", 101), oy + yy + Layout.i(ls, "coin_y", 4), 1f);
+            }
+        }
+        c.endClip();
+        // scroll knob: only when the list is longer than five tags
+        JsonObject sc = L.obj("scroll");
+        float max = maxScroll();
+        int ky0 = Layout.i(sc, "y0", 95), ky1 = Layout.i(sc, "y1", 189);
+        float kp = max <= 0 ? 0 : scroll / max;
+        L.draw(c, "scroll_knob", ox + Layout.i(sc, "x", 198), oy + ky0 + Math.round(kp * (ky1 - ky0 - 6)), 1f);
+    }
+
+    float maxScroll() {
+        JsonObject ls = L.obj("list");
+        int n = items().size(), pitch = Layout.i(ls, "pitch", 21);
+        int view = Layout.i(ls, "y1", 196) - Layout.i(ls, "tag_y", 93);
+        return Math.max(0, n * pitch - view + 2);
+    }
+
+    String label(JsonObject o) {
+        switch (tab) {
+            case "titles": return "[" + str(o, "name", "") + "]";
+            case "joins": {   // the line without your name, so the tag shows what's different
+                String t = str(o, "text", "");
+                if (t.startsWith("{name} ")) t = "..." + t.substring(7);
+                return t.replace("{name}", "...");
+            }
+            default: return str(o, "name", "");
+        }
+    }
+
+    int labelColour(JsonObject o) {
+        if ("colors".equals(tab)) return rgbOf(o, 0xFFFFFF);
+        if ("joins".equals(tab)) return 0xFFFF55;
+        return 0xF0E6D2;
+    }
+
+    String me() {
+        return str(model, "me", "You");
+    }
+
+    // ---- preview box: how it reads in chat ----
+
+    void drawChatBox(HudCanvas c) {
+        JsonObject b = L.obj("chatbox");
+        int bx = Layout.i(b, "x", 76), by = Layout.i(b, "y", 208);
+        L.draw(c, "chatbox", ox + bx, oy + by, 1f);
+        JsonObject pk = pickedItem();
+        if (pk == null) return;
+        float x = ox + bx + Layout.i(b, "text_x", 4), y = oy + by + Layout.i(b, "text_y", 5);
+        int w = Layout.i(b, "w", 118);
+        JsonObject wornTitle = worn("titles"), wornColour = worn("colors");
+        int nameCol = wornColour != null ? rgbOf(wornColour, 0xFFFFFF) : 0xFFFFFF;
+        List<String[]> segs = new ArrayList<>();   // text, colour
+        switch (tab) {
+            case "titles": {
+                segs.add(new String[]{"[" + str(pk, "name", "") + "] ", hex(rgbOf(pk, 0xFFFFFF))});
+                segs.add(new String[]{me(), hex(nameCol)});
+                segs.add(new String[]{": Hello!", hex(0xFFFFFF)});
+                break;
+            }
+            case "colors": {
+                if (wornTitle != null) segs.add(new String[]{"[" + str(wornTitle, "name", "") + "] ", hex(rgbOf(wornTitle, 0xFFFFFF))});
+                segs.add(new String[]{me(), hex(rgbOf(pk, 0xFFFFFF))});
+                segs.add(new String[]{": Hello!", hex(0xFFFFFF)});
+                break;
+            }
+            case "joins":
+                segs.add(new String[]{str(pk, "text", "").replace("{name}", me()), hex(0xFFFF55)});
+                break;
+            default:
+                segs.add(new String[]{str(pk, "name", "") + ": ", hex(0xF0E6D2)});
+                segs.add(new String[]{str(pk, "tip", ""), hex(0xAAAAAA)});
+        }
+        // lay the segments out word by word, wrapping at the box width (3 lines)
+        int lines = Layout.i(b, "lines", 3), line = 0;
+        float cx = 0;
+        List<Object[]> words = new ArrayList<>();
+        for (String[] s : segs) {
+            String[] ws = s[0].split("(?<= )");
+            for (String wd : ws) words.add(new Object[]{wd, Integer.parseInt(s[1], 16)});
+        }
+        int totalLines = 1;
+        float tcx = 0;
+        for (Object[] wd : words) {
+            int ww = c.width(((String) wd[0]).trim());
+            if (tcx > 0 && tcx + ww > w) { totalLines++; tcx = 0; }
+            tcx += c.width((String) wd[0]);
+        }
+        float top = y + Math.max(0, (lines - Math.min(lines, totalLines)) * 10 / 2f);
+        for (Object[] wd : words) {
+            String s = (String) wd[0];
+            int ww = c.width(s.trim());
+            if (cx > 0 && cx + ww > w) { line++; cx = 0; if (line >= lines) break; s = s.trim().isEmpty() ? "" : s; }
+            c.text(s, Math.round(x + cx), Math.round(top + line * 10), 0xFF000000 | (Integer) wd[1]);
+            cx += c.width(s);
+        }
+    }
+
+    // ---- the button bar ----
+
+    String mainState(JsonObject pk) {
+        if (pk == null) return "none";
+        String st = str(pk, "state", "buy");
+        if ("worn".equals(st)) return "colors".equals(tab) && "white".equals(str(pk, "id", "")) ? "wearing" : "unequip";
+        if ("owned".equals(st)) return "equip";
+        if ("locked".equals(st)) return "locked";
+        return (long) num(pk, "price", 0) > (long) num(model, "bal", 0) ? "poor" : "buy";
+    }
+
+    void drawBay(HudCanvas c) {
+        JsonObject m = L.obj("btn_main"), u = L.obj("btn_undo");
+        int bx = Layout.i(m, "x", 76), by = Layout.i(m, "y", 254);
+        JsonObject pk = pickedItem();
+        String st = mainState(pk);
+        boolean hover = confirm == null && over(m), down = hover && "main".equals(pressed);
+        String tex;
+        switch (st) {
+            case "buy": tex = down ? "btn_buy_pressed" : hover ? "btn_buy_hover" : "btn_buy"; break;
+            case "equip": tex = hover ? "btn_equip_hover" : "btn_equip"; break;
+            case "unequip": tex = hover ? "btn_unequip_hover" : "btn_unequip"; break;
+            default: tex = "btn_buy_off";
+        }
+        int dy = down ? 1 : 0;
+        L.draw(c, tex, ox + bx, oy + by + dy, 1f);
+        float ty = oy + by + Layout.i(m, "label_y", 8) + dy;
+        int w = Layout.i(m, "w", 102);
+        switch (st) {
+            case "buy":
+            case "poor": {
+                long price = (long) num(pk, "price", 0);
+                c.text("Buy", ox + bx + Layout.i(m, "label_x", 12), ty, "poor".equals(st) ? 0xFFA8A49C : 0xFFF2EEE0);
+                String p = Anim.commas(price);
+                c.text(p, ox + bx + Layout.i(m, "price_right", 75) - c.width(p), ty, "poor".equals(st) ? 0xFFF05050 : 0xFFF6CE5C);
+                L.draw(c, "coin", ox + bx + Layout.i(m, "coin_x", 79), oy + by + Layout.i(m, "coin_y", 6) + dy, 1f);
+                break;
+            }
+            case "equip": Layout.textCentred(c, "Equip", ox + bx + w / 2f, ty + 4, 0xF2EEE0, 0x2A1C12); break;
+            case "unequip": Layout.textCentred(c, "Unequip", ox + bx + w / 2f, ty + 4, 0xF2EEE0, 0x3A1410); break;
+            case "wearing": Layout.textCentred(c, "Wearing", ox + bx + w / 2f, ty + 4, 0xA8A49C, 0x303030); break;
+            case "locked": Layout.textCentred(c, "Earned only", ox + bx + w / 2f, ty + 4, 0xA8A49C, 0x303030); break;
+            default:
+        }
+        boolean uo = undoOpen();
+        boolean uh = uo && confirm == null && over(u);
+        L.draw(c, !uo ? "undo_off" : uh ? "undo_hover" : "undo", ox + Layout.i(u, "x", 180), oy + Layout.i(u, "y", 254) + (uh && "undo".equals(pressed) ? 1 : 0), 1f);
+    }
+
+    // ---- mirror ----
+
+    void drawMirror(HudCanvas c) {
+        JsonObject mr = L.obj("mirror");
+        int x0 = Layout.i(mr, "x0", 232), y0 = Layout.i(mr, "y0", 50), x1 = Layout.i(mr, "x1", 345), y1 = Layout.i(mr, "y1", 257);
+        float cx = ox + Layout.i(mr, "cx", 289), feet = oy + Layout.i(mr, "feet", 250);
+        if (!"statues".equals(tab)) {
+            host.mirror(c, (int) ox + x0, (int) oy + y0, (int) ox + x1, (int) oy + y1, cx, feet, Layout.f(mr, "scale", 64), yaw * 180f);
+            drawTrail(c, cx, feet, x0, y0, x1, y1);
+            drawPlate(c, cx, oy + Layout.i(mr, "plate_y", 118));
+        }
+        // the slider knob (track is in the background)
+        JsonObject s = L.obj("slider");
+        int sx0 = Layout.i(s, "x0", 247), sx1 = Layout.i(s, "x1", 326), kw = Layout.i(s, "knob_w", 7);
+        float kx = sx0 + (yaw + 1) / 2f * (sx1 - sx0 - kw);
+        L.draw(c, "slider_knob", ox + Math.round(kx), oy + Layout.i(s, "y", 268), 1f);
+    }
+
+    // the name tag above your head as others will see it: title line (Marks titles) and your name in its colour
+    void drawPlate(HudCanvas c, float cx, float y) {
+        JsonObject title = "titles".equals(tab) ? pickedItem() : worn("titles");
+        JsonObject colour = "colors".equals(tab) ? pickedItem() : worn("colors");
+        String name = me();
+        int nc = colour == null ? 0xFFFFFF : rgbOf(colour, 0xFFFFFF);
+        int nw = c.width(name);
+        if (title != null && "marks".equals(str(title, "kind", "marks"))) {
+            String t = str(title, "name", "");
+            int tw = c.width(t);
+            int w = Math.max(nw, tw) + 2;
+            c.fill(Math.round(cx - w / 2f), y - 11, w, 20, 0x40000000);
+            c.text(t, Math.round(cx - tw / 2f), y - 10, 0xFF000000 | rgbOf(title, 0xFFFFFF), 0x00000000);
+        } else {
+            c.fill(Math.round(cx - nw / 2f) - 1, y - 1, nw + 2, 10, 0x40000000);
+            if (title != null && "earned".equals(str(title, "kind", ""))) {
+                // the earned nameplate art, as it shows above your name tag in the world
+                String id = str(title, "id", "");
+                int[] wh = "slayer".equals(id) ? new int[]{67, 25, 2} : "bounty_hunter".equals(id) ? new int[]{96, 19, 1} : null;
+                if (wh != null) c.sprite("titles/" + id, Math.round(cx - wh[0] / 2f), y - 1 - wh[2] - wh[1], 0, 0, wh[0], wh[1], wh[0], wh[1], 1f, 1f, 0xFFFFFF);
+                else {
+                    String t = str(title, "name", "");
+                    c.text(t, Math.round(cx - c.width(t) / 2f), y - 11, 0xFF000000 | rgbOf(title, 0xECDEBE), 0x00000000);
+                }
+            }
+        }
+        c.text(name, Math.round(cx - nw / 2f), y, 0xFF000000 | nc, 0x00000000);
+    }
+
+    // trails as little pixel particles around your feet (the in-game trail uses the real particles)
+    void drawTrail(HudCanvas c, float cx, float feet, int x0, int y0, int x1, int y1) {
+        JsonObject t = "trails".equals(tab) ? pickedItem() : worn("trails");
+        if (t == null) return;
+        int[] cols = trailColours(str(t, "id", ""), str(t, "particle", ""));
+        c.clip((int) ox + x0, (int) oy + y0, (int) ox + x1, (int) oy + y1);
+        for (int i = 0; i < 14; i++) {
+            long seed = i * 7919L;
+            float life = 1600 + (seed % 700);
+            float age = ((now + seed * 13) % (long) life) / life;
+            float px = cx + ((seed * 31 % 41) - 20) + (float) Math.sin((now + seed) / 300.0) * 2;
+            boolean falls = str(t, "particle", "").contains("dripping") || "snowfall".equals(str(t, "id", "")) || "ash".equals(str(t, "id", ""));
+            float py = falls ? feet - 30 + age * 34 : feet - age * 26;
+            int col = cols[i % cols.length];
+            int a = Math.round(255 * (1 - age * age));
+            c.fill(Math.round(px), Math.round(py), 2, 2, (a << 24) | col);
+        }
+        c.endClip();
+    }
+
+    static int[] trailColours(String id, String particle) {
+        switch (id) {
+            case "sprout": return new int[]{0x6BE05A, 0x3FA83A, 0xB6F59C};
+            case "embers": return new int[]{0xFFB43C, 0xFF6A1E, 0x8C8C8C};
+            case "bubbles": return new int[]{0xBFE6FF, 0x7EC4F2, 0xFFFFFF};
+            case "snowfall": return new int[]{0xFFFFFF, 0xE4F0FF};
+            case "glyphs": return new int[]{0xC8B4FF, 0xFFFFFF, 0x8E7CF0};
+            case "ash": return new int[]{0x6E6E6E, 0x9A9A9A, 0x4A4A4A};
+            case "weeping": return new int[]{0x8E3CE0, 0x5E1E9E};
+            case "notes": return new int[]{0x5AE05A, 0xF05AB4, 0x5AB4F0, 0xF0D25A};
+            default: return new int[]{0xFFFFFF};
+        }
+    }
+
+    // ---- balance in the left drawer ----
+
+    void drawBalance(HudCanvas c) {
+        JsonObject b = L.obj("balance");
+        int bx = Layout.i(b, "x", 95), by = Layout.i(b, "y", 291);
+        L.draw(c, "balance", ox + bx, oy + by, 1f);
+        String s = fit(c, Anim.commas(shownBalance(now)), 54);
+        int col = now - balAt < 600 ? (balTo < balFrom ? 0xFFF08A8A : 0xFFB8F08A) : 0xFFF2EEE0;
+        c.text(s, ox + bx + Layout.i(b, "text_x", 23), oy + by + Layout.i(b, "text_y", 6), col);
+    }
+
+    // ---- message strip across the right drawer: pops in, stays 4 s ----
+
+    void drawStrip(HudCanvas c) {
+        if (notice == null) return;
+        long age = now - noticeAt;
+        long hold = 4000 + (long) Math.max(0, (c.width(str(notice, "text", "")) - 104) * 25);
+        if (age > hold) return;
+        JsonObject s = L.obj("strip");
+        int sx = Layout.i(s, "x", 218), sy = Layout.i(s, "y", 289);
+        float pop = age < 120 ? Anim.easeOutCubic(age / 120f) : age > hold - 200 ? 1 - (age - (hold - 200)) / 200f : 1;
+        if (pop <= 0.02f) return;
+        int hshow = Math.max(1, Math.round(28 * pop));
+        c.clip((int) (ox + sx), (int) (oy + sy + (28 - hshow) / 2), (int) (ox + sx + 148), (int) (oy + sy + (28 + hshow) / 2));
+        L.draw(c, "strip", ox + sx, oy + sy, 1f);
+        String kind = str(notice, "kind", "info");
+        int col;
+        String icon;
+        switch (kind) {
+            case "ok": col = 0x2E7A2E; icon = "icon_ok"; break;
+            case "warn": col = 0xA0661A; icon = "icon_warn"; break;
+            case "err": col = 0xB02A22; icon = "icon_err"; break;
+            default: col = 0x6E6A64; icon = "icon_info";
+        }
+        L.draw(c, icon, ox + sx + Layout.i(s, "icon_x", 15), oy + sy + Layout.i(s, "icon_y", 8), 1f);
+        String t = str(notice, "text", "");
+        int room = Layout.i(s, "text_w", 104), tw = c.width(t);
+        float slide = 0;
+        if (tw > room) slide = Math.min(tw - room, Math.max(0, (age - 900) * 0.04f));   // too long: it slides at 40 px/s
+        c.endClip();
+        int tx = (int) (ox + sx + Layout.i(s, "text_x", 28));
+        c.clip(tx, (int) (oy + sy + (28 - hshow) / 2), tx + room, (int) (oy + sy + (28 + hshow) / 2));
+        c.text(t, Math.round(tx - slide), oy + sy + Layout.i(s, "text_y", 9), 0xFF000000 | col, 0xFF000000 | Anim.lerpRgb(col, 0xF4EEDC, 0.75f));
+        c.endClip();
+    }
+
+    // ---- "Buy this title?" on parchment ----
+
+    void drawConfirm(HudCanvas c) {
+        c.layer(400);
+        c.fill(ox + 2, oy + 1, 381, 347, 0x40000000);
+        JsonObject d = L.obj("dialog");
+        int dx = Layout.i(d, "x", 119), dy = Layout.i(d, "y", 124);
+        float x = ox + dx, y = oy + dy;
+        L.draw(c, "dialog", x, y, 1f);
+        int w = L.texW("dialog");
+        String head = ("BUY THIS " + KIND_WORD[tabIndex(tab)] + "?").toUpperCase();
+        Layout.textCentred(c, head, x + w / 2f, y + Layout.i(d, "title_y", 8) + 4, 0x3A2A1A, -1);
+        int hw = c.width(head) + 12;
+        c.fill(Math.round(x + w / 2f - hw / 2f), y + Layout.i(d, "rule_y", 17), hw, 1, 0xFF7A5A36);
+        String nm = label(confirm).toUpperCase().replace("[", "").replace("]", "");
+        nm = fit(c, nm, w - 16);
+        Layout.textCentred(c, nm, x + w / 2f, y + Layout.i(d, "name_y", 27) + 4, 0x3A2A1A, -1);
+        String p = "FOR " + Anim.commas((long) num(confirm, "price", 0));
+        int pw = c.width(p) + 2 + 11;
+        float px = Math.round(x + w / 2f - pw / 2f);
+        c.text(p, px, y + Layout.i(d, "price_y", 38), 0xFFA0661A, 0x00000000);
+        L.draw(c, "coin", px + c.width(p) + 2, y + Layout.i(d, "price_y", 38) - 2, 1f);
+        int by = Layout.i(d, "btn_y", 56), cx = Layout.i(d, "cancel_x", 10), bx = Layout.i(d, "buy_x", 81);
+        boolean hc = overRect(dx + cx, dy + by, 64, 19), hb = overRect(dx + bx, dy + by, 63, 19);
+        L.draw(c, "dlg_cancel", x + cx, y + by + (hc && "cancel".equals(pressed) ? 1 : 0), hc ? 1f : 0.96f);
+        L.draw(c, "dlg_buy", x + bx, y + by + (hb && "buy".equals(pressed) ? 1 : 0), 1f);
+        Layout.textCentred(c, "CANCEL", x + cx + 32, y + by + 9 + (hc && "cancel".equals(pressed) ? 1 : 0), hc ? 0x000000 : 0x3A2A1A, -1);
+        Layout.textCentred(c, "BUY", x + bx + 31, y + by + 9 + (hb && "buy".equals(pressed) ? 1 : 0), 0xF4F0E0, 0x1E4A1E);
+        if (hc) c.fill(x + cx + 2, y + by + 2, 60, 1, 0x30FFFFFF);
+        if (hb) c.fill(x + bx + 2, y + by + 2, 59, 1, 0x40FFFFFF);
+        c.endLayer();
+    }
+
+    // ---- tooltips (dark wood with a brass edge, as in the design; no prices) ----
+
+    void drawTooltip(HudCanvas c) {
+        List<String> lines = new ArrayList<>();
+        List<Integer> cols = new ArrayList<>();
+        JsonObject t = L.obj("tabs");
+        JsonArray ids = t.getAsJsonArray("ids"), xs = t.getAsJsonArray("x"), names = t.getAsJsonArray("names");
+        int ty = Layout.i(t, "y", 29);
+        for (int i = 0; i < ids.size(); i++) {
+            int x = xs.get(i).getAsInt();
+            if (overRect(x + 1, ty, 23, 36 + (ids.get(i).getAsString().equals(tab) ? 12 : 0))) { lines.add(names.get(i).getAsString()); cols.add(0xFFFFFF); }
+        }
+        if (lines.isEmpty() && !"statues".equals(tab)) {
+            JsonObject o = tagAt();
+            if (o != null) {
+                lines.add("joins".equals(tab) ? str(o, "text", "").replace("{name}", me()) : label(o));
+                cols.add("titles".equals(tab) ? rgbOf(o, 0xFFFFFF) : labelColour(o));
+                String tip = str(o, "tip", "");
+                if ("locked".equals(str(o, "state", "")) && !str(o, "how", "").isEmpty()) tip = "Earned: " + str(o, "how", "");
+                for (String l : wrap(c, tip, 150)) { lines.add(l); cols.add(0xAAAAAA); }
+            }
+        }
+        if (lines.isEmpty()) return;
+        int w = 0;
+        for (String l : lines) w = Math.max(w, c.width(l));
+        w += 8;
+        int h = 10 * lines.size() - 3 + 8;
+        float x = mouseX + 12, y = mouseY - 12;
+        if (x + w > sw - 2) x = mouseX - 12 - w;
+        if (y + h > sh - 2) y = sh - 2 - h;
+        if (y < 2) y = 2;
+        x = Math.round(x);
+        y = Math.round(y);
+        c.layer(900);
+        c.fill(x + 1, y, w - 2, h, 0xFF120C08);
+        c.fill(x, y + 1, w, h - 2, 0xFF120C08);
+        c.fill(x + 1, y + 1, w - 2, h - 2, 0xFFC9A04A);
+        c.fill(x + 2, y + 2, w - 4, h - 4, 0xFF241A14);
+        for (int i = 0; i < lines.size(); i++) c.text(lines.get(i), x + 4, y + 4 + i * 10, 0xFF000000 | cols.get(i));
+        c.endLayer();
+    }
+
+    JsonObject tagAt() {
+        JsonObject ls = L.obj("list");
+        int x0 = Layout.i(ls, "x0", 78), y0 = Layout.i(ls, "y0", 92), x1 = Layout.i(ls, "x1", 198), y1 = Layout.i(ls, "y1", 196);
+        if (!overRect(x0, y0, x1 - x0 - 2, y1 - y0)) return null;
+        float my = mouseY - oy + scroll - Layout.i(ls, "tag_y", 93);
+        int i = (int) Math.floor(my / Layout.i(ls, "pitch", 21));
+        if (my - i * Layout.i(ls, "pitch", 21) > 19) return null;
+        List<JsonObject> it = items();
+        return i >= 0 && i < it.size() ? it.get(i) : null;
+    }
+
+    // ---- input ----
+
+    public boolean mouseClicked(double mx, double my, int button) {
+        mouseX = (int) mx;
+        mouseY = (int) my;
+        if (model == null || button != 0) return false;
+        if (confirm != null) {
+            JsonObject d = L.obj("dialog");
+            int dx = Layout.i(d, "x", 119), dy = Layout.i(d, "y", 124), by = Layout.i(d, "btn_y", 56);
+            if (overRect(dx + Layout.i(d, "cancel_x", 10), dy + by, 64, 19)) pressed = "cancel";
+            else if (overRect(dx + Layout.i(d, "buy_x", 81), dy + by, 63, 19)) pressed = "buy";
+            return true;
+        }
+        JsonObject t = L.obj("tabs");
+        JsonArray ids = t.getAsJsonArray("ids"), xs = t.getAsJsonArray("x");
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i).getAsString();
+            if (overRect(xs.get(i).getAsInt() + 1, Layout.i(t, "y", 29), 23, 36 + (id.equals(tab) ? 12 : 0))) {
+                if (!id.equals(tab)) { prevTab = tab; tab = id; tabAt = now; scroll = scrollTo = 0; }
+                return true;
+            }
+        }
+        JsonObject s = L.obj("slider");
+        if (overRect(Layout.i(s, "x0", 247) - 3, Layout.i(s, "y", 268) - 2, Layout.i(s, "x1", 326) - Layout.i(s, "x0", 247) + 6, 15)) {
+            draggingSlider = true;
+            dragSlider();
+            return true;
+        }
+        if ("statues".equals(tab)) return false;
+        JsonObject sc = L.obj("scroll");
+        if (maxScroll() > 0 && overRect(Layout.i(sc, "x", 198) - 1, Layout.i(sc, "y0", 95) - 2, 10, Layout.i(sc, "y1", 189) - Layout.i(sc, "y0", 95) + 4)) {
+            draggingScroll = true;
+            dragScroll();
+            return true;
+        }
+        JsonObject o = tagAt();
+        if (o != null) { picked.put(tab, str(o, "id", "")); return true; }
+        if (over(L.obj("btn_main"))) { pressed = "main"; return true; }
+        if (undoOpen() && over(L.obj("btn_undo"))) { pressed = "undo"; return true; }
+        return false;
+    }
+
+    public boolean mouseReleased(double mx, double my, int button) {
+        mouseX = (int) mx;
+        mouseY = (int) my;
+        draggingSlider = draggingScroll = false;
+        String p = pressed;
+        pressed = null;
+        if (p == null) return false;
+        if (confirm != null) {
+            JsonObject d = L.obj("dialog");
+            int dx = Layout.i(d, "x", 119), dy = Layout.i(d, "y", 124), by = Layout.i(d, "btn_y", 56);
+            if ("cancel".equals(p) && overRect(dx + Layout.i(d, "cancel_x", 10), dy + by, 64, 19)) confirm = null;
+            else if ("buy".equals(p) && overRect(dx + Layout.i(d, "buy_x", 81), dy + by, 63, 19)) {
+                JsonObject f = new JsonObject();
+                f.addProperty("tab", tab);
+                f.addProperty("id", str(confirm, "id", ""));
+                confirm = null;
+                host.act("buy", f);
+            }
+            return true;
+        }
+        if ("main".equals(p) && over(L.obj("btn_main"))) {
+            JsonObject pk = pickedItem();
+            String st = mainState(pk);
+            JsonObject f = new JsonObject();
+            f.addProperty("tab", tab);
+            switch (st) {
+                case "buy": confirm = pk; break;
+                case "poor": setNotice(note("err", "Not enough Marks.")); break;
+                case "equip": f.addProperty("id", str(pk, "id", "")); host.act("equip", f); break;
+                case "unequip": host.act("unequip", f); break;
+                case "locked": setNotice(note("info", "Earned: " + str(pk, "how", "not for sale"))); break;
+                default:
+            }
+            return true;
+        }
+        if ("undo".equals(p) && over(L.obj("btn_undo")) && undoOpen()) host.act("undo", new JsonObject());
+        return true;
+    }
+
+    public boolean mouseDragged(double mx, double my) {
+        mouseX = (int) mx;
+        mouseY = (int) my;
+        if (draggingSlider) { dragSlider(); return true; }
+        if (draggingScroll) { dragScroll(); return true; }
+        return false;
+    }
+
+    public boolean mouseScrolled(double mx, double my, double dy) {
+        if (confirm != null || "statues".equals(tab)) return false;
+        JsonObject s = L.obj("slider");
+        if (overRect(232, 50, 113, 230)) {   // over the mirror: turn yourself
+            yaw = Math.max(-1, Math.min(1, yaw - (float) dy * 0.08f));
+            return true;
+        }
+        scrollTo = Math.max(0, Math.min(maxScroll(), scrollTo - (float) dy * 21));
+        return true;
+    }
+
+    public boolean keyPressed(int key) {
+        if (confirm != null && key == 256) { confirm = null; return true; }   // Esc closes the confirm first
+        if (confirm != null && (key == 257 || key == 335)) {                 // Enter buys
+            JsonObject f = new JsonObject();
+            f.addProperty("tab", tab);
+            f.addProperty("id", str(confirm, "id", ""));
+            confirm = null;
+            host.act("buy", f);
+            return true;
+        }
+        return false;
+    }
+
+    void dragSlider() {
+        JsonObject s = L.obj("slider");
+        int sx0 = Layout.i(s, "x0", 247), sx1 = Layout.i(s, "x1", 326), kw = Layout.i(s, "knob_w", 7);
+        float p = (mouseX - ox - sx0 - kw / 2f) / (float) (sx1 - sx0 - kw);
+        yaw = Math.max(-1, Math.min(1, p * 2 - 1));
+        if (Math.abs(yaw) < 0.06f) yaw = 0;   // snaps to the middle (facing you)
+    }
+
+    void dragScroll() {
+        JsonObject sc = L.obj("scroll");
+        int y0 = Layout.i(sc, "y0", 95), y1 = Layout.i(sc, "y1", 189);
+        float p = (mouseY - oy - y0 - 3) / (float) (y1 - y0 - 6);
+        scrollTo = scroll = Math.max(0, Math.min(1, p)) * maxScroll();
+    }
+
+    // preview hooks
+    public void previewTab(String t, String pick, float yawValue, boolean openConfirm) {
+        tab = t;
+        prevTab = null;
+        if (pick != null) picked.put(t, pick);
+        yaw = yawValue;
+        if (openConfirm) confirm = pickedItem();
+    }
+
+    // ---- helpers ----
+
+    boolean over(JsonObject o) {
+        return overRect(Layout.i(o, "x", 0), Layout.i(o, "y", 0), Layout.i(o, "w", 0), Layout.i(o, "h", 0));
+    }
+
+    boolean overRect(float x, float y, int w, int h) {
+        float mx = mouseX - ox, my = mouseY - oy;
+        return mx >= x && my >= y && mx < x + w && my < y + h;
+    }
+
+    static String fit(HudCanvas c, String s, int w) {
+        if (c.width(s) <= w) return s;
+        while (s.length() > 1 && c.width(s + "...") > w) s = s.substring(0, s.length() - 1);
+        return s.trim() + "...";
+    }
+
+    static List<String> wrap(HudCanvas c, String s, int w) {
+        List<String> out = new ArrayList<>();
+        if (s == null || s.isEmpty()) return out;
+        StringBuilder line = new StringBuilder();
+        for (String wd : s.split(" ")) {
+            String t = line.length() == 0 ? wd : line + " " + wd;
+            if (c.width(t) > w && line.length() > 0) { out.add(line.toString()); line = new StringBuilder(wd); }
+            else { line = new StringBuilder(t); }
+        }
+        if (line.length() > 0) out.add(line.toString());
+        return out;
+    }
+
+    static String hex(int rgb) {
+        return Integer.toHexString(rgb & 0xFFFFFF);
+    }
+
+    static int rgbOf(JsonObject o, int def) {
+        return Layout.rgb(o, "rgb", def);
+    }
+
+    static JsonObject note(String kind, String text) {
+        JsonObject o = new JsonObject();
+        o.addProperty("kind", kind);
+        o.addProperty("text", text);
+        return o;
+    }
+
+    static JsonObject obj(JsonObject o, String k) {
+        return o != null && o.has(k) && o.get(k).isJsonObject() ? o.getAsJsonObject(k) : new JsonObject();
+    }
+
+    static JsonArray arr(JsonObject o, String k) {
+        return o != null && o.has(k) && o.get(k).isJsonArray() ? o.getAsJsonArray(k) : new JsonArray();
+    }
+
+    static String str(JsonObject o, String k, String def) {
+        return o != null && o.has(k) && o.get(k).isJsonPrimitive() ? o.get(k).getAsString() : def;
+    }
+
+    static double num(JsonObject o, String k, double def) {
+        try {
+            return o != null && o.has(k) && o.get(k).isJsonPrimitive() ? o.get(k).getAsDouble() : def;
+        } catch (Exception e) {
+            return def;
+        }
+    }
+}

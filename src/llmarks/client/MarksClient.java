@@ -93,6 +93,7 @@ public final class MarksClient {
                 }
                 case "toast" -> llmarks.client.hud.MarksToasts.onToast(env);
                 case "titles" -> TitleTags.onTitles(env);
+                case "join" -> JoinLines.onJoinSignal(env);
                 case "catalog" -> {
                     String key = str(env, "screen") + "/" + str(env, "list");
                     CATALOGS.put(key, env);

@@ -239,7 +239,10 @@ public final class McCanvas implements HudCanvas {
 
     @Override
     public void clip(int x0, int y0, int x1, int y1) {
-        g.enableScissor(x0, y0, x1, y1);
+        // the scissor is in screen GUI units: map the box through the current pose (a screen drawn one scale step smaller)
+        org.joml.Matrix4f m = g.pose().last().pose();
+        org.joml.Vector3f a = m.transformPosition(new org.joml.Vector3f(x0, y0, 0)), b = m.transformPosition(new org.joml.Vector3f(x1, y1, 0));
+        g.enableScissor(Math.round(a.x), Math.round(a.y), Math.round(b.x), Math.round(b.y));
     }
 
     @Override

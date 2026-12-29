@@ -21,10 +21,13 @@ public final class ClientEntry {
         ScreenRegistry.register(BankScreen.ID, BankScreen.MODEL_VERSION, BankScreen::new);
         ScreenRegistry.register(StallScreen.ID, StallScreen.MODEL_VERSION, StallScreen::new);
         ScreenRegistry.register(EngraverScreen.ID, EngraverScreen.MODEL_VERSION, EngraverScreen::new);   // Dec 28: rename service
+        ScreenRegistry.register(OutfitterScreen.ID, OutfitterScreen.MODEL_VERSION, OutfitterScreen::new);   // Dec 29: cosmetics wardrobe
         // Item tooltips (Dec 28): our skins for notes and build-only blocks, Shift for value on the rest.
         NeoForge.EVENT_BUS.addListener(ItemTips::onTooltip);
         NeoForge.EVENT_BUS.addListener(ItemTips::onRender);
         NeoForge.EVENT_BUS.addListener(TitleTags::onNameTag);
+        NeoForge.EVENT_BUS.addListener(JoinLines::onChat);
+        NeoForge.EVENT_BUS.addListener(JoinLines::onTick);
         TitleDummy.register(); // TEST ONLY: /lltest dummy, remove before release
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingIn);
         NeoForge.EVENT_BUS.addListener(ClientEntry::onLoggingOut);
@@ -35,6 +38,7 @@ public final class ClientEntry {
         MarksHud.reset();
         ItemTips.reset();
         TitleTags.reset();
+        JoinLines.reset();
         TitleDummy.reset();
         MarksClient.sendHello();
     }
@@ -42,6 +46,7 @@ public final class ClientEntry {
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ItemTips.reset();
         TitleTags.reset();
+        JoinLines.reset();
         TitleDummy.reset();
         MarksClient.reset();
         MarksHud.reset();

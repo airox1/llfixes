@@ -1,0 +1,19 @@
+{
+  "_note": "Outfitter (wardrobe) layout, native pixels on bg.png (394x352). Stand-in textures cut from the approved design renders until the export (tools/outfitter/make_textures.py).",
+  "content": {"x0": 2, "y0": 1, "x1": 383, "y1": 348},
+  "tabs": {"ids": ["titles", "colors", "joins", "trails", "statues"], "x": [71, 98, 125, 152, 179], "y": 29, "w": 26, "h": 36, "grow": 12,
+           "names": ["Titles", "Name colours", "Join messages", "Trails", "Statues"]},
+  "list_frame": {"x": 70, "y": 83},
+  "list": {"x0": 78, "y0": 92, "x1": 198, "y1": 196, "tag_x": 79, "tag_y": 93, "pitch": 21, "picked_dx": 2, "picked_dy": -1,
+           "text_x": 12, "text_y": 5, "right": 110, "price_right": 99, "coin_x": 101, "coin_y": 4, "check_x": 102, "check_y": 4},
+  "scroll": {"x": 198, "y0": 95, "y1": 189},
+  "chatbox": {"x": 76, "y": 208, "text_x": 4, "text_y": 5, "w": 118, "lines": 3},
+  "btn_main": {"x": 76, "y": 254, "w": 102, "h": 23, "label_x": 12, "label_y": 8, "price_right": 75, "coin_x": 79, "coin_y": 6},
+  "btn_undo": {"x": 180, "y": 254, "w": 23, "h": 23},
+  "mirror": {"x0": 232, "y0": 50, "x1": 345, "y1": 257, "cx": 289, "feet": 250, "scale": 64, "plate_y": 118},
+  "slider": {"x0": 247, "x1": 326, "y": 268, "knob_w": 7},
+  "balance": {"x": 95, "y": 291, "text_x": 23, "text_y": 6},
+  "strip": {"x": 218, "y": 289, "icon_x": 15, "icon_y": 8, "text_x": 28, "text_y": 9, "text_w": 104},
+  "dialog": {"x": 119, "y": 124, "title_y": 8, "rule_y": 17, "name_y": 27, "price_y": 38, "cancel_x": 10, "buy_x": 81, "btn_y": 56},
+  "wip": {"x": 72, "y": 86}
+}
