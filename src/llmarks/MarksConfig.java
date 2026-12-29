@@ -70,6 +70,15 @@ public final class MarksConfig {
         }
     }
 
+    // the switch in Skin Customization (SkinCustomizationScreenMixin) writes the same setting as the mod's Config screen
+    public static void setOtherTitles(boolean on) {
+        try {
+            OTHER_TITLES.set(on);
+            OTHER_TITLES.save();
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static ToastMode toasts() {
         try {
             return TOASTS.get();

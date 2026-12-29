@@ -11,5 +11,7 @@
   "item.llfixes.build_only_block.unknown": "Unknown block",
   "item.llfixes.build_only_block.tip": "Builder's stock: for building only. Can't be crafted with, used or broken by machines.",
   "llfixes.configuration.showOtherTitles": "Show other players' titles",
-  "llfixes.configuration.showOtherTitles.tooltip": "Titles above other players' name tags. Chat and the TAB list always show titles."
+  "llfixes.configuration.showOtherTitles.tooltip": "Titles above other players' name tags. Chat and the TAB list always show titles.",
+  "llfixes.options.playerTitles": "Player Titles",
+  "llfixes.options.playerTitles.tooltip": "Titles above other players' name tags. Chat and the TAB list always show titles. Same as the option in Mods > Live and Let Fixes."
 }
