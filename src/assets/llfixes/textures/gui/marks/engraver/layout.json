@@ -1,11 +1,12 @@
 {
  "note": "Engraver (rename service). Positions on the 360x150 anvil texture; the inventory tray hangs 6 px under the feet. From the approved design (main channel ui/engraver/engraver-ui.py); the final export keeps these names.",
  "content": {
-  "x0": 116,
+  "x0": 3,
   "y0": 15,
-  "x1": 338,
-  "y1": 221,
-  "_note": "centred on the anvil's body and the tray (x 227); the horn reaches past x0 on the left"
+  "x1": 339,
+  "y1": 235,
+  "body_cx": 227,
+  "_note": "design Dec 30: the screen is 336 x 220 (anvil art at its 0,0 = this texture's 3,15); left = width/2 - 224, top = (height - 220)/2, so the anvil BODY is on the centre line and the horn overhangs left"
  },
  "anvil": {
   "x": 0,
@@ -142,11 +143,20 @@
   ]
  },
  "inv_tray": {
-  "x": 138,
-  "y": 129,
+  "x": 139,
+  "y": 128,
   "slot_x": 7,
-  "slot_y": 7,
+  "slot_y": 15,
   "pitch": 18,
-  "hotbar_gap": 4
+  "hotbar_gap": 4,
+  "label": "Inventory",
+  "label_x": 8,
+  "label_y": 5,
+  "label_col": [
+   64,
+   64,
+   64
+  ],
+  "_note": "engraver_inventory_tray.png (179x107 with its shadow) at screen (136,113); items at tray + (8 + 18 col, 16 + 18 row), hotbar tray + (8 + 18 col, 74)"
  }
 }

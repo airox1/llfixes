@@ -115,11 +115,13 @@ public final class EngraverView {
         mouseX = mx;
         mouseY = my;
         JsonObject ct = L.obj("content");
-        int cx0 = Layout.i(ct, "x0", 3), cy0 = Layout.i(ct, "y0", 15), cx1 = Layout.i(ct, "x1", 339), cy1 = Layout.i(ct, "y1", 221);
-        ox = Math.round((screenW - (cx1 - cx0)) / 2f) - cx0;
-        // on a narrow screen, slide right so the horn isn't cut off (the anvil art starts at x 3)
-        ox = Math.max(ox, Math.min(-1, Math.round((screenW - 336) / 2f) - 3));
-        oy = Math.round((screenH - (cy1 - cy0)) / 2f) - cy0;
+        // design Dec 30: the 336 x 220 screen sits with the anvil BODY on the centre line (left = width/2 - 224,
+        // top = (height - 220)/2); the horn overhangs to the left. ox/oy are the anvil texture's corner (art at 3,15).
+        int cx0 = Layout.i(ct, "x0", 3), cy0 = Layout.i(ct, "y0", 15), cy1 = Layout.i(ct, "y1", 235), bodyCx = Layout.i(ct, "body_cx", 227);
+        ox = screenW / 2 - bodyCx;
+        oy = (screenH - (cy1 - cy0)) / 2 - cy0;
+        // on a narrow screen, slide right so the horn isn't cut off
+        ox = Math.max(ox, Math.min(-1, (screenW - 336) / 2 - cx0));
         L.draw(c, "anvil", ox, oy, 1f);
         drawRow1(c);
         drawRow2(c);
@@ -303,8 +305,11 @@ public final class EngraverView {
     // brass edge; items that can't be renamed are dimmed with the reason in their tooltip.
     void drawTray(HudCanvas c) {
         JsonObject t = L.obj("inv_tray");
-        int tx = Layout.i(t, "x", 138), ty = Layout.i(t, "y", 129);
+        int tx = Layout.i(t, "x", 139), ty = Layout.i(t, "y", 128);
         L.draw(c, "inv_tray", ox + tx, oy + ty, 1f);
+        int[] lc = {64, 64, 64};
+        if (t.has("label_col")) for (int i = 0; i < 3; i++) lc[i] = t.getAsJsonArray("label_col").get(i).getAsInt();
+        c.text(str(t, "label", "Inventory"), ox + tx + Layout.i(t, "label_x", 8), oy + ty + Layout.i(t, "label_y", 5), 0xFF000000 | lc[0] << 16 | lc[1] << 8 | lc[2], 0x00000000);
         JsonObject it = item();
         int picked = it == null ? -100 : (int) num(it, "slot", -100);
         for (JsonElement e : arr(obj(model, "inventory"), "slots")) {
@@ -327,7 +332,7 @@ public final class EngraverView {
     // Screen position of an inventory slot's 18 px well (0-8 hotbar on the bottom row, 9-35 main rows 1-3).
     float[] slotPos(int slot) {
         JsonObject t = L.obj("inv_tray");
-        int tx = Layout.i(t, "x", 138), ty = Layout.i(t, "y", 129), sx = Layout.i(t, "slot_x", 7), sy = Layout.i(t, "slot_y", 7);
+        int tx = Layout.i(t, "x", 139), ty = Layout.i(t, "y", 128), sx = Layout.i(t, "slot_x", 7), sy = Layout.i(t, "slot_y", 15);
         int pitch = Layout.i(t, "pitch", 18), gap = Layout.i(t, "hotbar_gap", 4);
         int row, col;
         if (slot >= 0 && slot < 9) { row = 3; col = slot; }
@@ -527,7 +532,7 @@ public final class EngraverView {
     boolean overTray() {
         JsonObject t = L.obj("inv_tray");
         String n = "inv_tray";
-        return overRect(Layout.i(t, "x", 138), Layout.i(t, "y", 129), L.texW(n), L.texH(n));
+        return overRect(Layout.i(t, "x", 139), Layout.i(t, "y", 128), L.texW(n), L.texH(n));
     }
 
     public boolean mouseDragged(double mx, double my) {

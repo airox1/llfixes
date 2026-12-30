@@ -54,13 +54,14 @@ public final class TitleTags {
     // Earned nameplates (the approved art, cut from the design renders by tools/engraver/extract_nameplates.py): texture
     // size, the gap above the name plate (Bounty Hunter 1 px, Slayer 2 px) and the plate's own height (the Bounty Hunter's
     // blood drip hangs 2 px below its strap, beside the name).
-    // x0 = the plate's left edge from the name's centre, y0 its top from the name's top, both as placed in the approved
-    // design renders (matched pixel for pixel: the Bounty Hunter plate sits 2 px left so its body, not its handle, is centred)
+    // x0 = the plate's left edge from the name's centre, y0 its top from the name's top (the name tag's own plate starts at -1).
+    // Final export (design Dec 30): centred above the name tag; Bounty Hunter 1 px above the name plate, Slayer's torn ends
+    // 2 px above it. 1 texture px = 1 name-tag px.
     record Plate(int w, int h, int x0, int y0) {}
 
     static final Map<String, Plate> PLATES = Map.of(
-            "bounty_hunter", new Plate(96, 21, -50, -21),
-            "slayer", new Plate(67, 26, -34, -29));
+            "bounty_hunter", new Plate(96, 21, -48, -23),
+            "slayer", new Plate(67, 21, -34, -24));
 
     // set while llfixes draws the player in a screen (the Outfitter mirror): no name tags there
     public static boolean inScreen;

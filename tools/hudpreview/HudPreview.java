@@ -700,7 +700,7 @@ public final class HudPreview {
                 {"e7_tray_tip", "{'v':1,'screen':'engraver','balance':187200,'price':400,'tagPrice':320,'maxName':50," + sword + "," + inv + "," + btnsOk + "}", "Edgebreaker", true, null, 172, 145, 2000L},
         };
         for (Object[] sh : shots) {
-            int W = 480, H = 240, scale = 3;   // GUI scale 4 on a 1920-wide screen
+            int W = 480, H = 270, scale = 3;   // Auto GUI scale on a 1080p screen (480 x 270)
             llmarks.client.ui.EngraverView v = new llmarks.client.ui.EngraverView(layout("engraver"), (a2, f) -> {});
             BufferedImage img0 = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
             v.render(new Canvas(img0, scale), W, H, -1000, -1000, 9000);
@@ -711,7 +711,7 @@ public final class HudPreview {
             BufferedImage img = new BufferedImage(W * scale, H * scale, BufferedImage.TYPE_INT_RGB);
             Canvas c = new Canvas(img, scale);
             c.g.setColor(new Color(0x2A2A30)); c.g.fillRect(0, 0, img.getWidth(), img.getHeight());
-            int ox = Math.round((W - 222) / 2f) - 116, oy = Math.round((H - 206) / 2f) - 15;
+            int ox = W / 2 - 227, oy = (H - 220) / 2 - 15;
             int mx = (Integer) sh[5], my = (Integer) sh[6];
             if (sh[0].equals("e6_carry")) {   // press on the diamonds (tray slot 11), then move to the anvil slot
                 float[] p = v.slotPosPublic(11);
@@ -754,9 +754,10 @@ public final class HudPreview {
                 {"o8_tab_tip", base + "}", "titles", "bounty_hunter", 0f, false, null, 112, 48},
                 {"o9_slayer", base + "}", "titles", "slayer", 0f, false, null, -1, -1},
                 {"o10_worn", base + "}", "titles", "wayfarer", 0f, false, null, -1, -1},
-                {"o10_eye_tip", base + "}", "titles", "wayfarer", 0f, false, null, 342, 272},
+                {"o10_switch_tip", base + "}", "titles", "wayfarer", 0f, false, null, 318, 302},
                 {"o11_hidden", base + ",'titleHidden':true}", "titles", "wayfarer", 0f, false, "{'kind':'ok','text':'Your title is hidden above your name'}", -1, -1},
-                {"o11_hidden_tip", base + ",'titleHidden':true}", "titles", "wayfarer", 0f, false, null, 342, 272},
+                {"o12_hidden_colors", base + ",'titleHidden':true}", "colors", "gold", 0f, false, null, -1, -1},
+                {"o13_tab_hover", base + "}", "titles", "wayfarer", 0f, false, null, 140, 40},
         };
         for (Object[] sh : shots) {
             int W = 400, H = 360, scale = 2;

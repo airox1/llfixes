@@ -64,6 +64,7 @@ public final class OutfitterView {
         else if (b != balTo) { balFrom = shownBalance(now); balTo = b; balAt = now; }
         if (m.has("undo") && m.get("undo").isJsonObject()) undoEnd = now + (long) num(obj(m, "undo"), "ms", 10000);
         else undoEnd = -1;
+        wantOn = null;
         if (m.has("notice") && m.get("notice").isJsonObject()) setNotice(m.getAsJsonObject("notice"));
     }
 
@@ -72,6 +73,7 @@ public final class OutfitterView {
     JsonObject lastNoticeRef;
 
     public void setNotice(JsonObject n) {
+        if (n != null && now - switchClickAt < 3000 && "ok".equals(str(n, "kind", ""))) { lastNoticeRef = n; return; }
         if (n != null && n != lastNoticeRef) {
             lastNoticeRef = n;
             notice = n;
@@ -138,7 +140,6 @@ public final class OutfitterView {
         if (Math.abs(scrollTo - scroll) < 0.3f) scroll = scrollTo;
         L.draw(c, "bg", ox, oy, 1f);
         drawMirror(c);
-        drawTitleEye(c);
         drawTabs(c);
         if ("statues".equals(tab)) {
             JsonObject w = L.obj("wip");
@@ -149,6 +150,7 @@ public final class OutfitterView {
             drawBay(c);
         }
         drawBalance(c);
+        drawTitleSwitch(c);
         drawStrip(c);
         if (confirm != null) drawConfirm(c);
         else drawTooltip(c);
@@ -168,16 +170,19 @@ public final class OutfitterView {
             else if (id.equals(prevTab)) g = 1 - p;
             else g = 0;
             boolean hover = confirm == null && overRect(x + 1, y, 23, 36 + (id.equals(tab) ? grow : 0));
-            if (g > 0.01f) {
-                int shift = Math.round((1 - g) * grow);
-                c.clip((int) (ox + x), (int) (oy + y), (int) (ox + x + 26), (int) (oy + y + 36 + grow + 2));
-                L.draw(c, "tab_" + id + "_open", ox + x, oy + y - shift, 1f);
-                c.endClip();
-            } else {
-                L.draw(c, "tab_" + id, ox + x, oy + y + (hover ? 2 : 0), 1f);
-                if (hover) c.fill(ox + x + 1, oy + y, 22, 2, 0xFF2A1A10);   // the rod shows above a lowered banner
-            }
+            // design Dec 30: the icon stays 8 px below the ribbon's top in every state; only the length grows downward
+            int len = 36 + Math.round(g * grow);
+            if (g <= 0.01f && hover) len = 38;
+            drawRibbon(c, id, ox + x, oy + y, len);
         }
+    }
+
+    // a ribbon of any length from 36 to 48: its top (with the icon) from the long texture, then the 10-row tail under it
+    void drawRibbon(HudCanvas c, String id, float x, float y, int len) {
+        String t = L.tex("tab_" + id + "_open");
+        int tail = 10, top = len - tail;
+        c.sprite(t, x, y, 0, 0, 26, top, 26, 48, 1f, 1f, 0xFFFFFF);
+        c.sprite(t, x, y + top, 0, 48 - tail, 26, tail, 26, 48, 1f, 1f, 0xFFFFFF);
     }
 
     // price tags hang on the rail; the picked one sits 2 px out with brighter stitching
@@ -400,30 +405,89 @@ public final class OutfitterView {
         L.draw(c, "slider_knob", ox + Math.round(kx), oy + Layout.i(s, "y", 268), 1f);
     }
 
-    // ---- your title shown / hidden above your name (his ask Dec 30) ----
-    // Titles tab, while you wear a title: one click hides it above your name for everyone (it stays worn; chat and TAB keep it).
-    // Server side: model.titleHidden + title_hide / title_show (the /marks title off|on switch). STAND-IN art until his design.
+    // ---- "Show title" switch on the right drawer (his design, Dec 30) ----
+    // Shows or hides your own title above your name tag for everyone (/marks title on|off): it stays worn, chat and TAB
+    // keep it. On every tab. Server side: model.titleHidden + title_show / title_hide.
+    // Animation (design): knob pressed 3 frames, then slides 6 frames ease-out cubic to 1 px past the end, back over 2;
+    // 40 ms frames. The lining follows the knob. A click mid-slide retargets from where the knob is.
+
+    static final int SW_OFF = 4, SW_ON = 16, FRAME = 40;
+    float knobFrom = -1, knobTo = -1;
+    long knobAt = -100000;
+    Boolean wantOn;          // what the last click asked for, until the server's model answers
+    long switchClickAt = -100000;
 
     boolean titleHidden() {
         return model != null && model.has("titleHidden") && model.get("titleHidden").getAsBoolean();
     }
 
-    boolean eyeShown() {
-        return model != null && confirm == null && "titles".equals(tab) && worn("titles") != null;
+    boolean switchOn() {
+        return wantOn != null ? wantOn : !titleHidden();
     }
 
-    void drawTitleEye(HudCanvas c) {
-        if (!eyeShown()) return;
-        JsonObject e = L.obj("title_eye");
-        boolean h = over(e);
-        String n = (titleHidden() ? "eye_hidden" : "eye_shown") + (h ? "_hover" : "");
-        L.draw(c, n, ox + Layout.i(e, "x", 336), oy + Layout.i(e, "y", 267) + (h && "eye".equals(pressed) ? 1 : 0), 1f);
+    // the knob's x on the plate now (whole pixels), and whether it is in its pressed frames
+    float knobX() {
+        float target = switchOn() ? SW_ON : SW_OFF;
+        if (knobTo < 0) { knobFrom = knobTo = target; }
+        if (knobTo != target) { knobFrom = knobNow(); knobTo = target; knobAt = now; }
+        return knobNow();
+    }
+
+    float knobNow() {
+        long f = (now - knobAt) / FRAME;            // whole 40 ms frames
+        if (f < 3) return knobFrom;                 // pressed
+        float dir = Math.signum(knobTo - knobFrom), over = knobTo + dir;
+        if (f < 9) {                                // slide, ease-out cubic, to 1 px past the end
+            float p = (f - 2) / 6f, e = 1 - (1 - p) * (1 - p) * (1 - p);
+            return Math.round(knobFrom + (over - knobFrom) * e);
+        }
+        if (f < 11) {                               // ease back
+            float p = (f - 8) / 2f, e = 1 - (1 - p) * (1 - p);
+            return Math.round(over + (knobTo - over) * e);
+        }
+        return knobTo;
+    }
+
+    boolean knobPressed() {
+        return (now - knobAt) / FRAME < 3 && now - switchClickAt < 3 * FRAME;
+    }
+
+    boolean overSwitch() {
+        JsonObject w = L.obj("title_switch");
+        int cx = Layout.i(w, "cx", 291), cy = Layout.i(w, "cy", 301);
+        return overRect(cx + 13, cy - 5, 28, 12) || overRect(cx - 41, cy - 5, 52, 11);
+    }
+
+    void drawTitleSwitch(HudCanvas c) {
+        if (model == null) return;
+        JsonObject w = L.obj("title_switch");
+        int cx = Layout.i(w, "cx", 291), cy = Layout.i(w, "cy", 301);
+        L.draw(c, "right_drawer_pull_cover", ox + cx - 9, oy + cy - 4, 1f);
+        c.text(str(w, "label", "Show title"), ox + cx - 41, oy + cy - 4, 0xFFFFFFFF);
+        boolean h = confirm == null && overSwitch();
+        float px = ox + cx + 13, py = oy + cy - 5;
+        L.draw(c, h ? "title_switch_plate_hover" : "title_switch_plate", px, py, 1f);
+        float kx = knobX();
+        int show = Math.max(0, Math.min(15, Math.round(kx) + 3 - 6));   // the lining shows up to knob x + 3
+        if (show > 0) c.sprite(L.tex("title_switch_lining_on"), px + 6, py + 4, 0, 0, show, 3, 15, 3, 1f, 1f, 0xFFFFFF);
+        String k = knobPressed() ? "title_switch_knob_pressed" : h ? "title_switch_knob_hover" : "title_switch_knob";
+        L.draw(c, k, px + Math.round(kx), py + 2, 1f);
+    }
+
+    void clickSwitch() {
+        boolean on = !switchOn();
+        wantOn = on;
+        switchClickAt = now;
+        knobFrom = knobNow();
+        knobTo = on ? SW_ON : SW_OFF;
+        knobAt = now;
+        host.act(on ? "title_show" : "title_hide", new JsonObject());
     }
 
     // the name tag above your head as others will see it: title line (Marks titles) and your name in its colour
     void drawPlate(HudCanvas c, float cx, float y) {
         JsonObject title = "titles".equals(tab) ? pickedItem() : worn("titles");
-        if (title != null && titleHidden() && "worn".equals(str(title, "state", ""))) title = null;   // hidden above your name
+        if (title != null && !switchOn() && "worn".equals(str(title, "state", ""))) title = null;   // hidden above your name
         JsonObject colour = "colors".equals(tab) ? pickedItem() : worn("colors");
         String name = me();
         int nc = colour == null ? 0xFFFFFF : rgbOf(colour, 0xFFFFFF);
@@ -440,7 +504,7 @@ public final class OutfitterView {
                 // the earned nameplate art, as it shows above your name tag in the world
                 String id = str(title, "id", "");
                 // w, h, left from the name's centre, top from the name's top: the same as TitleTags.PLATES (the approved renders)
-                int[] wh = "slayer".equals(id) ? new int[]{67, 26, -34, -29} : "bounty_hunter".equals(id) ? new int[]{96, 21, -50, -21} : null;
+                int[] wh = "slayer".equals(id) ? new int[]{67, 21, -34, -24} : "bounty_hunter".equals(id) ? new int[]{96, 21, -48, -23} : null;
                 if (wh != null) c.sprite("titles/" + id, Math.round(cx) + wh[2], y + wh[3], 0, 0, wh[0], wh[1], wh[0], wh[1], 1f, 1f, 0xFFFFFF);
                 else {
                     String t = str(title, "name", "");
@@ -583,15 +647,6 @@ public final class OutfitterView {
             int x = xs.get(i).getAsInt();
             if (overRect(x + 1, ty, 23, 36 + (ids.get(i).getAsString().equals(tab) ? 12 : 0))) { lines.add(names.get(i).getAsString()); cols.add(0xFFFFFF); }
         }
-        if (lines.isEmpty() && eyeShown() && over(L.obj("title_eye"))) {
-            if (titleHidden()) {
-                lines.add("Hidden above your name"); cols.add(0xFFFFFF);
-                lines.add("Click to show it again."); cols.add(0xAAAAAA);
-            } else {
-                lines.add("Shown above your name"); cols.add(0xFFFFFF);
-                for (String l : wrap(c, "Click to hide it there for everyone. Chat and the TAB list still show it.", 150)) { lines.add(l); cols.add(0xAAAAAA); }
-            }
-        }
         if (lines.isEmpty() && !"statues".equals(tab)) {
             JsonObject o = tagAt();
             if (o != null) {
@@ -655,7 +710,7 @@ public final class OutfitterView {
                 return true;
             }
         }
-        if (eyeShown() && over(L.obj("title_eye"))) { pressed = "eye"; return true; }
+        if (overSwitch()) { clickSwitch(); return true; }
         JsonObject s = L.obj("slider");
         if (overRect(Layout.i(s, "x0", 247) - 3, Layout.i(s, "y", 268) - 2, Layout.i(s, "x1", 326) - Layout.i(s, "x0", 247) + 6, 15)) {
             draggingSlider = true;
@@ -712,7 +767,6 @@ public final class OutfitterView {
             return true;
         }
         if ("undo".equals(p) && over(L.obj("btn_undo")) && undoOpen()) host.act("undo", new JsonObject());
-        if ("eye".equals(p) && eyeShown() && over(L.obj("title_eye"))) host.act(titleHidden() ? "title_show" : "title_hide", new JsonObject());
         return true;
     }
 

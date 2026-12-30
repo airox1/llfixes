@@ -159,20 +159,32 @@
   136,
   180
  ],
- "eye_shown": [
-  13,
-  11
+ "title_switch_plate": [
+  28,
+  12
  ],
- "eye_shown_hover": [
-  13,
-  11
+ "title_switch_plate_hover": [
+  28,
+  12
  ],
- "eye_hidden": [
-  13,
-  11
+ "title_switch_lining_on": [
+  15,
+  3
  ],
- "eye_hidden_hover": [
-  13,
-  11
+ "title_switch_knob": [
+  8,
+  8
+ ],
+ "title_switch_knob_hover": [
+  8,
+  8
+ ],
+ "title_switch_knob_pressed": [
+  8,
+  8
+ ],
+ "right_drawer_pull_cover": [
+  19,
+  10
  ]
 }

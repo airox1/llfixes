@@ -132,11 +132,10 @@
   "x": 72,
   "y": 86
  },
- "title_eye": {
-  "x": 336,
-  "y": 267,
-  "w": 13,
-  "h": 11,
-  "_note": "STAND-IN art: his own design is coming from the design chat (Dec 30). Titles tab, while wearing a title: hides it above your name for everyone."
+ "title_switch": {
+  "cx": 291,
+  "cy": 301,
+  "label": "Show title",
+  "_note": "his design Dec 30: (cx,cy) = the right drawer pull's centre on bg.png; cover at cx-9,cy-4; label at cx-41,cy-4; plate at cx+13,cy-5; lining plate+6,+4; knob plate+(4 off / 16 on, 2)"
  }
 }

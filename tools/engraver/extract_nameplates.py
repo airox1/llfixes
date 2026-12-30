@@ -1,3 +1,4 @@
+# SUPERSEDED Dec 30: the nameplates are now the final export (main channel ui/titles/export/*_nameplate.png). Do not run.
 # Cut the approved earned nameplates out of the design renders (8x, magenta margin) as RGBA textures, recovering the
 # see-through cloth/leather alpha from the daylight panel (sky is one colour per row): bounty-nameplate-v7, slayer-nameplate-v4.
 import numpy as np, sys

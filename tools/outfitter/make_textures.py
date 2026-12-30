@@ -71,9 +71,9 @@ def cut(img, x0, extra):
         if top[x] and PROF[x] >= 0: alpha[:PROF[x] + 1 + extra, x] = 255
     a[:, :, 3] = alpha
     return a
-def lengthen(a):   # 12 more rows of banner body above the icon, keeping the 3-row dot rhythm
-    body = a[5:8]
-    out = np.concatenate([a[:8], body, body, body, body, a[8:]], axis=0)
+def lengthen(a):   # 12 more rows of banner body BELOW the icon (design Dec 30: the icon stays 8 px from the top in every
+    body = a[23:26]  # state; only the length grows), keeping the 3-row dot rhythm. The screen draws any length from this
+    out = np.concatenate([a[:26], body, body, body, body, a[26:]], axis=0)   # (rows above 36-10) plus the 10-row tail
     return out
 def shorten(a):
     return np.concatenate([a[:4], a[16:]], axis=0)
@@ -85,8 +85,7 @@ for i, n in enumerate(names):
         lo = long_red; sh = shorten(long_red)
     else:
         sh = cut(base, BX[i], 0)
-        lo = long_grey if i == 4 else lengthen(sh)
-    sh = sh[:36]; lo = lo[:48]
+    sh = sh[:36]; lo = lengthen(sh)[:48]
     save(sh, 'tab_' + n)
     save(lo, 'tab_' + n + '_open')
 

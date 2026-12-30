@@ -1,3 +1,4 @@
+# SUPERSEDED Dec 30: the glyphs are now the final export (main channel ui/titles/export/title_glyph_*.png). Do not run.
 # Title stand-ins (his spec Dec 29) until the final export: the two earned nameplates and the two 7x7 chat/TAB glyphs.
 # Same file names and sizes as the export. Usage: python3 make_titles.py <assets/llfixes folder>
 import sys, os, math, random
