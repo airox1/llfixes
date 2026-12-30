@@ -158,5 +158,21 @@
  "wip": [
   136,
   180
+ ],
+ "eye_shown": [
+  13,
+  11
+ ],
+ "eye_shown_hover": [
+  13,
+  11
+ ],
+ "eye_hidden": [
+  13,
+  11
+ ],
+ "eye_hidden_hover": [
+  13,
+  11
  ]
 }

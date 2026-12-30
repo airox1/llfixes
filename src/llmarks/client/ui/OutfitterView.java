@@ -138,6 +138,7 @@ public final class OutfitterView {
         if (Math.abs(scrollTo - scroll) < 0.3f) scroll = scrollTo;
         L.draw(c, "bg", ox, oy, 1f);
         drawMirror(c);
+        drawTitleEye(c);
         drawTabs(c);
         if ("statues".equals(tab)) {
             JsonObject w = L.obj("wip");
@@ -399,9 +400,30 @@ public final class OutfitterView {
         L.draw(c, "slider_knob", ox + Math.round(kx), oy + Layout.i(s, "y", 268), 1f);
     }
 
+    // ---- your title shown / hidden above your name (his ask Dec 30) ----
+    // Titles tab, while you wear a title: one click hides it above your name for everyone (it stays worn; chat and TAB keep it).
+    // Server side: model.titleHidden + title_hide / title_show (the /marks title off|on switch). STAND-IN art until his design.
+
+    boolean titleHidden() {
+        return model != null && model.has("titleHidden") && model.get("titleHidden").getAsBoolean();
+    }
+
+    boolean eyeShown() {
+        return model != null && confirm == null && "titles".equals(tab) && worn("titles") != null;
+    }
+
+    void drawTitleEye(HudCanvas c) {
+        if (!eyeShown()) return;
+        JsonObject e = L.obj("title_eye");
+        boolean h = over(e);
+        String n = (titleHidden() ? "eye_hidden" : "eye_shown") + (h ? "_hover" : "");
+        L.draw(c, n, ox + Layout.i(e, "x", 336), oy + Layout.i(e, "y", 267) + (h && "eye".equals(pressed) ? 1 : 0), 1f);
+    }
+
     // the name tag above your head as others will see it: title line (Marks titles) and your name in its colour
     void drawPlate(HudCanvas c, float cx, float y) {
         JsonObject title = "titles".equals(tab) ? pickedItem() : worn("titles");
+        if (title != null && titleHidden() && "worn".equals(str(title, "state", ""))) title = null;   // hidden above your name
         JsonObject colour = "colors".equals(tab) ? pickedItem() : worn("colors");
         String name = me();
         int nc = colour == null ? 0xFFFFFF : rgbOf(colour, 0xFFFFFF);
@@ -561,6 +583,15 @@ public final class OutfitterView {
             int x = xs.get(i).getAsInt();
             if (overRect(x + 1, ty, 23, 36 + (ids.get(i).getAsString().equals(tab) ? 12 : 0))) { lines.add(names.get(i).getAsString()); cols.add(0xFFFFFF); }
         }
+        if (lines.isEmpty() && eyeShown() && over(L.obj("title_eye"))) {
+            if (titleHidden()) {
+                lines.add("Hidden above your name"); cols.add(0xFFFFFF);
+                lines.add("Click to show it again."); cols.add(0xAAAAAA);
+            } else {
+                lines.add("Shown above your name"); cols.add(0xFFFFFF);
+                for (String l : wrap(c, "Click to hide it there for everyone. Chat and the TAB list still show it.", 150)) { lines.add(l); cols.add(0xAAAAAA); }
+            }
+        }
         if (lines.isEmpty() && !"statues".equals(tab)) {
             JsonObject o = tagAt();
             if (o != null) {
@@ -624,6 +655,7 @@ public final class OutfitterView {
                 return true;
             }
         }
+        if (eyeShown() && over(L.obj("title_eye"))) { pressed = "eye"; return true; }
         JsonObject s = L.obj("slider");
         if (overRect(Layout.i(s, "x0", 247) - 3, Layout.i(s, "y", 268) - 2, Layout.i(s, "x1", 326) - Layout.i(s, "x0", 247) + 6, 15)) {
             draggingSlider = true;
@@ -680,6 +712,7 @@ public final class OutfitterView {
             return true;
         }
         if ("undo".equals(p) && over(L.obj("btn_undo")) && undoOpen()) host.act("undo", new JsonObject());
+        if ("eye".equals(p) && eyeShown() && over(L.obj("title_eye"))) host.act(titleHidden() ? "title_show" : "title_hide", new JsonObject());
         return true;
     }
 

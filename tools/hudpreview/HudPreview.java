@@ -753,6 +753,10 @@ public final class HudPreview {
                 {"o7_poor", base + "}", "titles", "legend", 0f, false, "{'kind':'err','text':'Not enough Marks'}", -1, -1},
                 {"o8_tab_tip", base + "}", "titles", "bounty_hunter", 0f, false, null, 112, 48},
                 {"o9_slayer", base + "}", "titles", "slayer", 0f, false, null, -1, -1},
+                {"o10_worn", base + "}", "titles", "wayfarer", 0f, false, null, -1, -1},
+                {"o10_eye_tip", base + "}", "titles", "wayfarer", 0f, false, null, 342, 272},
+                {"o11_hidden", base + ",'titleHidden':true}", "titles", "wayfarer", 0f, false, "{'kind':'ok','text':'Your title is hidden above your name'}", -1, -1},
+                {"o11_hidden_tip", base + ",'titleHidden':true}", "titles", "wayfarer", 0f, false, null, 342, 272},
         };
         for (Object[] sh : shots) {
             int W = 400, H = 360, scale = 2;

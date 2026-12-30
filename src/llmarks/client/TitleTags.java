@@ -132,6 +132,7 @@ public final class TitleTags {
         if (p == mc.getCameraEntity()) {
             // you: vanilla never shows your own name tag; in third person (F5) your title and name show, as others see them
             if (mc.options.getCameraType().isFirstPerson()) return;   // the "others' titles" option is about other players
+            if (!MarksConfig.ownTitleF5()) return;                     // "My Title (F5)" off: your screen only
             Title own = TITLES.get(p.getUUID());
             if (own == null || p.isDiscrete() || p.isInvisible() || !Minecraft.renderNames()) return;
             e.setCanRender(TriState.FALSE);

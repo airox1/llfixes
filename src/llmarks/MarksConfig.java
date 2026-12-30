@@ -40,6 +40,7 @@ public final class MarksConfig {
     public static final ModConfigSpec.EnumValue<BalanceMode> BALANCE;
     public static final ModConfigSpec.EnumValue<ToastMode> TOASTS;
     public static final ModConfigSpec.BooleanValue OTHER_TITLES;
+    public static final ModConfigSpec.BooleanValue OWN_TITLE_F5;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -49,6 +50,9 @@ public final class MarksConfig {
                 .defineEnum("marksToasts", ToastMode.ON);
         OTHER_TITLES = b.comment("Show other players' titles above their name tags (his spec Dec 29). Chat and TAB titles always show.")
                 .define("showOtherTitles", true);
+        OWN_TITLE_F5 = b.comment("Show your own title above you in third person (F5), on your screen only (his ask Dec 30). Others still see it;"
+                        + " the Outfitter's switch hides it for everyone.")
+                .define("showOwnTitleF5", true);
         SPEC = b.build();
     }
 
@@ -75,6 +79,22 @@ public final class MarksConfig {
         try {
             OTHER_TITLES.set(on);
             OTHER_TITLES.save();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean ownTitleF5() {
+        try {
+            return OWN_TITLE_F5.get();
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    public static void setOwnTitleF5(boolean on) {
+        try {
+            OWN_TITLE_F5.set(on);
+            OWN_TITLE_F5.save();
         } catch (Throwable ignored) {
         }
     }
