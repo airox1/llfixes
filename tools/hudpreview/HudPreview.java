@@ -159,7 +159,9 @@ public final class HudPreview {
         }
 
         public void particle(String name, float x, float y, int rgb, float alpha, float scale) {
-            blit(img(mc.resolve("assets/minecraft/textures/particle/" + name + ".png")), snap(x), snap(y), 0, 0, 8, 8, scale, alpha, rgb);
+            Path f = name.startsWith("llfixes:") ? ours.getParent().getParent().getParent().resolve("particle/" + name.substring(8) + ".png")
+                    : mc.resolve("assets/minecraft/textures/particle/" + name + ".png");
+            blit(img(f), snap(x), snap(y), 0, 0, 8, 8, scale, alpha, rgb);
         }
 
         void blit(BufferedImage im, float x, float y, int u, int v, int w, int h, float ds, float alpha, int rgb) {

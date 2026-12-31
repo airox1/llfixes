@@ -227,7 +227,9 @@ public final class McCanvas implements HudCanvas {
         g.pose().pushPose();
         g.pose().translate(snap(x), snap(y), 0);
         if (scale != 1f) g.pose().scale(scale, scale, 1f);
-        g.blit(ResourceLocation.withDefaultNamespace("textures/particle/" + name + ".png"), 0, 0, 0, 0, 8, 8, 8, 8);
+        int ci = name.indexOf(':');
+        g.blit(ci > 0 ? ResourceLocation.fromNamespaceAndPath(name.substring(0, ci), "textures/particle/" + name.substring(ci + 1) + ".png")
+                : ResourceLocation.withDefaultNamespace("textures/particle/" + name + ".png"), 0, 0, 0, 0, 8, 8, 8, 8);
         g.pose().popPose();
         g.setColor(1f, 1f, 1f, 1f);
         RenderSystem.disableBlend();

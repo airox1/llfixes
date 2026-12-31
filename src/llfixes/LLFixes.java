@@ -25,7 +25,9 @@ public final class LLFixes {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, llmarks.MarksConfig.SPEC);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> MarksBridge.onLogout(e.getEntity().getUUID()));
         llbuild.BuildOnly.init(modBus);
+        Trails.init(modBus);
         if (!FMLEnvironment.dist.isClient()) return;
+        llmarks.client.TrailParticles.init(modBus);
         llbuild.client.BuildOnlyClient.init(modBus); // server side: no maps to copy, no screens
         llmarks.client.ClientEntry.init(modBus, container);
         try {

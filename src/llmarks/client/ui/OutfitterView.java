@@ -627,8 +627,9 @@ public final class OutfitterView {
             float a = age < 0.12f ? age / 0.12f : 1 - (age - 0.12f) / 0.88f;
             a *= 1 - Math.max(0, depth) * age * 0.4f;
             a = Math.max(0, a);
-            if ("snowfall".equals(kind)) { snowflake(c, Math.round(px), Math.round(py - 10 + age * 10), (int) (seed % 3), a, now + seed * 7); continue; }
-            if ("ash".equals(kind)) { ashFlake(c, Math.round(px), Math.round(py - 8 + age * 8), (int) (seed % 4), a, now + seed * 5); continue; }
+            // his approved flakes (Dec 31): one of the eight sprites per particle, as in game
+            if ("snowfall".equals(kind)) { c.particle("llfixes:snow_flake_" + (seed * 5 % 8), Math.round(px) - 8, Math.round(py - 30 + age * 26) - 8, 0xFFFFFF, a, 2f); continue; }
+            if ("ash".equals(kind)) { c.particle("llfixes:ash_flake_" + (seed * 3 % 8), Math.round(px) - 8, Math.round(py - age * 14) - 8, 0xFFFFFF, a, 2f); continue; }
             String tex = tr.tex()[(int) ((seed / 7) % tr.tex().length)];
             c.particle(tex, Math.round(px) - 8, Math.round(py) - 8, col, a, 2f);
         }
