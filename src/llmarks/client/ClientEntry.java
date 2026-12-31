@@ -25,6 +25,7 @@ public final class ClientEntry {
         // Item tooltips (Dec 28): our skins for notes and build-only blocks, Shift for value on the rest.
         NeoForge.EVENT_BUS.addListener(ItemTips::onTooltip);
         NeoForge.EVENT_BUS.addListener(ItemTips::onRender);
+        NeoForge.EVENT_BUS.addListener(llmarks.client.hud.InventoryBalance::onRender);
         NeoForge.EVENT_BUS.addListener(TitleTags::onNameTag);
         NeoForge.EVENT_BUS.addListener(JoinLines::onChat);
         NeoForge.EVENT_BUS.addListener(JoinLines::onTick);
