@@ -155,7 +155,11 @@ public final class HudPreview {
         }
 
         public void particle(String name, float x, float y, int rgb, float alpha) {
-            blit(img(mc.resolve("assets/minecraft/textures/particle/" + name + ".png")), snap(x), snap(y), 0, 0, 8, 8, 1f, alpha, rgb);
+            particle(name, x, y, rgb, alpha, 1f);
+        }
+
+        public void particle(String name, float x, float y, int rgb, float alpha, float scale) {
+            blit(img(mc.resolve("assets/minecraft/textures/particle/" + name + ".png")), snap(x), snap(y), 0, 0, 8, 8, scale, alpha, rgb);
         }
 
         void blit(BufferedImage im, float x, float y, int u, int v, int w, int h, float ds, float alpha, int rgb) {
@@ -739,7 +743,7 @@ public final class HudPreview {
         String joins = "'joins':[{'id':'wandered','text':'{name} wandered in','price':4000,'state':'owned'},{'id':'hopped','text':'{name} hopped in','price':4000,'state':'buy'},"
                 + "{'id':'edge','text':'{name} is back from the edge of the map','price':14000,'state':'buy'},{'id':'valuables','text':'{name} is back. Hide your valuables.','price':20000,'state':'buy'},{'id':'static','text':'Static crackles. {name} is back.','price':14000,'state':'buy'}]";
         String trails = "'trails':[{'id':'sprout','name':'Sprout','particle':'minecraft:happy_villager','price':12000,'state':'buy','tip':'Green sparkles at your feet while you walk.'},"
-                + "{'id':'embers','name':'Embers','particle':'minecraft:flame','price':24000,'state':'buy','tip':'Small flames and smoke at your feet while you walk.'},{'id':'bubbles','name':'Bubbles','price':12000,'state':'buy'},{'id':'t_glyphs','name':'Glyphs','particle':'minecraft:enchant','price':32000,'state':'buy'},"
+                + "{'id':'embers','name':'Embers','particle':'minecraft:flame','price':24000,'state':'buy','tip':'Small flames and smoke at your feet while you walk.'},{'id':'bubbles','name':'Bubbles','price':12000,'state':'buy'},{'id':'t_glyphs','name':'Glyphs','particle':'minecraft:enchant','price':32000,'state':'buy'},{'id':'t_snowfall','name':'Snowfall','particle':'minecraft:snowflake','price':16000,'state':'buy'},{'id':'t_ash','name':'Ash','particle':'minecraft:white_ash','price':16000,'state':'buy'},"
                 + "{'id':'snowfall','name':'Snowfall','price':16000,'state':'buy'},{'id':'notes','name':'Notes','price':16000,'state':'buy'}]";
         String base = "{'v':1,'bal':18450,'me':'itsairo','lists':{" + titles + "," + colors + "," + joins + "," + trails + ",'statues':[]},'statuesWip':true";
         Object[][] shots = {
@@ -748,6 +752,9 @@ public final class HudPreview {
                 {"o2_colors_tip", base + "}", "colors", "gold", 0f, false, null, 150, 160},
                 {"o3_joins_bought", base + ",'undo':{'id':'hopped','tab':'joins','ms':9000}}", "joins", "edge", 0f, false, "{'kind':'ok','text':'Bought. It plays when you join.'}", -1, -1},
                 {"o4_trails", base + "}", "trails", "embers", 0.45f, false, null, -1, -1},
+                {"o15_snowfall", base + "}", "trails", "t_snowfall", 0.5f, false, null, -1, -1},
+                {"o16_ash", base + "}", "trails", "t_ash", -0.4f, false, null, -1, -1},
+                {"o17_bought_strip", base + "}", "trails", "t_ash", 0f, false, "{'kind':'ok','text':'Bought Moonbeam'}", -1, -1},
                 {"o14_glyphs_turned", base + "}", "trails", "t_glyphs", -0.5f, false, null, -1, -1},
                 {"o5_statues", base + "}", "statues", null, 0f, false, null, -1, -1},
                 {"o6_confirm", base + "}", "titles", "chicken_whisperer", 0f, true, null, -1, -1},

@@ -216,11 +216,17 @@ public final class McCanvas implements HudCanvas {
 
     @Override
     public void particle(String name, float x, float y, int rgb, float alpha) {
+        particle(name, x, y, rgb, alpha, 1f);
+    }
+
+    @Override
+    public void particle(String name, float x, float y, int rgb, float alpha, float scale) {
         if (alpha <= 0.004f) return;
         RenderSystem.enableBlend();
         g.setColor(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, Math.min(1f, alpha));
         g.pose().pushPose();
         g.pose().translate(snap(x), snap(y), 0);
+        if (scale != 1f) g.pose().scale(scale, scale, 1f);
         g.blit(ResourceLocation.withDefaultNamespace("textures/particle/" + name + ".png"), 0, 0, 0, 0, 8, 8, 8, 8);
         g.pose().popPose();
         g.setColor(1f, 1f, 1f, 1f);

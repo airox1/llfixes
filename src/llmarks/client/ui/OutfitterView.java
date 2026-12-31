@@ -153,7 +153,11 @@ public final class OutfitterView {
         }
         drawBalance(c);
         drawTitleSwitch(c);
+        // the message strip pops in over the drawer pull and its Show title switch (his test.14 note: the switch's
+        // label showed through "Bought Moonbeam"), so it draws on a higher layer and covers it while it's up
+        c.layer(300);
         drawStrip(c);
+        c.endLayer();
         if (confirm != null) drawConfirm(c);
         else drawTooltip(c);
     }
@@ -566,6 +570,35 @@ public final class OutfitterView {
         }
     }
 
+    // Snowfall: crisp white six-armed flakes in three sizes that turn as they fall (2 px per texel in the mirror).
+    static final String[][] FLAKES = {
+            {"..#..", ".#.#.", "#.#.#", ".#.#.", "..#.."},
+            {"#.#", ".#.", "#.#"},
+            {".#.", "###", ".#."}};
+
+    void snowflake(HudCanvas c, int x, int y, int size, float a, long t) {
+        String[] f = FLAKES[(int) ((size + t / 260) % FLAKES.length)];
+        int h = f.length;
+        for (int j = 0; j < h; j++)   // a cool blue-grey edge first, so white flakes read on the pale mirror glass
+            for (int i = 0; i < f[j].length(); i++)
+                if (f[j].charAt(i) == '#') c.fill(x + (i - h / 2) * 2 + 1, y + (j - h / 2) * 2 + 1, 2, 2, Anim.argb(a * 0.8f, 0x6F87A2));
+        for (int j = 0; j < h; j++)
+            for (int i = 0; i < f[j].length(); i++)
+                if (f[j].charAt(i) == '#') {
+                    boolean centre = i == f[j].length() / 2 && j == h / 2;
+                    c.fill(x + (i - h / 2) * 2, y + (j - h / 2) * 2, 2, 2, Anim.argb(a, centre ? 0xFFFFFF : 0xDCEBFF));
+                }
+    }
+
+    // Ash: dark grey flakes with a lit edge that tumble as they drift down, a few still glowing at one corner.
+    void ashFlake(HudCanvas c, int x, int y, int kind, float a, long t) {
+        boolean flip = (t / 180) % 2 == 0;
+        int w = flip ? 3 : 2, h = flip ? 2 : 3;
+        c.fill(x, y, w * 2, h * 2, Anim.argb(a, 0x3A3A3A));
+        c.fill(x, y, w * 2, 2, Anim.argb(a, 0x6E6E6E));
+        if (kind == 0) c.fill(x + (w - 1) * 2, y + (h - 1) * 2, 2, 2, Anim.argb(a * (0.6f + 0.4f * (float) Math.sin(t / 90.0)), 0xFF7A2C));
+    }
+
     void drawTrail(HudCanvas c, float cx, float feet, int x0, int y0, int x1, int y1) {
         JsonObject t = "trails".equals(tab) ? pickedItem() : worn("trails");
         if (t == null) return;
@@ -574,22 +607,30 @@ public final class OutfitterView {
         // His test.13 note: a trail should trail behind you, not play in place. You walk on the spot in the mirror, so each
         // particle starts at your feet and drifts away behind you as it ages: sideways when you're turned (the slider), and
         // a little up the mirror, smaller and fainter, when you face out of it (behind you is then away from the glass).
+        // His test.14 note: they were too small to see next to you, so sprites are drawn at 2x (a particle is about a
+        // fifth of a block beside a two-block player); Snowfall and Ash get their own flakes instead of plain puffs.
         double yr = Math.toRadians(yaw * 180f);
         float side = (float) Math.sin(yr), depth = (float) Math.cos(yr);
-        for (int i = 0; i < 12; i++) {
+        String kind = str(t, "id", "");
+        if (kind.startsWith("t_")) kind = kind.substring(2);
+        int n = "snowfall".equals(kind) || "ash".equals(kind) ? 14 : 10;
+        for (int i = 0; i < n; i++) {
             long seed = i * 7919L + 17;
             float life = 1300 + (seed % 500);
             float age = ((now + seed * 13) % (long) life) / life;
-            float back = age * 30;   // how far behind you it has drifted (GUI px)
-            float jitter = ((seed * 31 % 9) - 4) + (float) Math.sin((now + seed) / 340.0);
-            float px = cx - 4 + side * back + jitter * (0.5f + Math.abs(depth) * 0.5f);
-            float lift = tr.falls() ? (age - 0.5f) * 6 : age * tr.rise() * 0.45f;   // a trail stays low; falling ones settle
-            float py = feet - 7 - lift - Math.max(0, depth) * back * 0.18f + (seed % 3);
-            String tex = tr.tex()[(int) ((seed / 7) % tr.tex().length)];
+            float back = age * 34;   // how far behind you it has drifted (GUI px)
+            float jitter = ((seed * 31 % 11) - 5) + (float) Math.sin((now + seed) / 340.0) * 1.5f;
+            float px = cx + side * back + jitter * (0.5f + Math.abs(depth) * 0.5f);
+            float lift = tr.falls() ? (0.5f - age) * 10 : age * tr.rise() * 0.5f;   // a trail stays low; falling ones settle
+            float py = feet - 2 - lift - Math.max(0, depth) * back * 0.18f + (seed % 3);
             int col = tr.rgb()[i % tr.rgb().length];
             float a = age < 0.12f ? age / 0.12f : 1 - (age - 0.12f) / 0.88f;
             a *= 1 - Math.max(0, depth) * age * 0.4f;
-            c.particle(tex, Math.round(px), Math.round(py), col, Math.max(0, a));
+            a = Math.max(0, a);
+            if ("snowfall".equals(kind)) { snowflake(c, Math.round(px), Math.round(py - 10 + age * 10), (int) (seed % 3), a, now + seed * 7); continue; }
+            if ("ash".equals(kind)) { ashFlake(c, Math.round(px), Math.round(py - 8 + age * 8), (int) (seed % 4), a, now + seed * 5); continue; }
+            String tex = tr.tex()[(int) ((seed / 7) % tr.tex().length)];
+            c.particle(tex, Math.round(px) - 8, Math.round(py) - 8, col, a, 2f);
         }
         c.endClip();
     }

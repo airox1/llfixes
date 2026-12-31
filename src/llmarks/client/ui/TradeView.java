@@ -53,9 +53,15 @@ public class TradeView {
         String oldMode = mode();
         model = m == null ? new JsonObject() : m;
         if (!oldMode.equals(mode())) fallBackTab();
-        if (wantSell != null && wantSell != sell()) { slideFrom = switchFrame(); slideAt = now; }   // refused: slide back
-        wantSell = null;
-        if (model.has("item") && model.get("item").isJsonObject()) selected = str(model.getAsJsonObject("item"), "id", selected);
+        if (wantSell != null && wantSell == sell()) wantSell = null;   // the server took the switch
+        if (wantSell == null && sDir == 0) { sFrame = sell() ? 7 : 0; landedSell = sell(); }
+        rememberSideTabs();
+        // His test.14 note: clicking through items sometimes jumped back to the one before. An answer to an earlier
+        // click can land after a newer click; the clicked item stays picked until an answer for it arrives.
+        if (model.has("item") && model.get("item").isJsonObject()) {
+            String mid = str(model.getAsJsonObject("item"), "id", selected);
+            if (pendingSel == null || pendingSel.equals(mid) || now - pendingSelAt > 3000) { selected = mid; pendingSel = null; }
+        }
         dirty = true;
         onModelPanel();
         onModelWeekly();
@@ -176,8 +182,8 @@ public class TradeView {
             JsonObject t = tabs.get(i).getAsJsonObject();
             float a = tabAmount(keyPrefix + str(t, "id", ""));
             if (a < 1f) {
-                L.place(c, prefix + i + "_closed", ox, oy);
-                icon(c, t, slots, i, 0);
+                L.place(c, prefix + i + "_closed", ox, oy, 0, 0, rowAlpha);
+                if (rowIcons) icon(c, t, slots, i, 0);
                 if (a <= 0f && "locked".equals(str(t, "state", "ok"))) { // greyed: the server has it switched off
                     JsonObject o = L.obj(prefix + i + "_closed");
                     c.layer(250);
@@ -194,8 +200,8 @@ public class TradeView {
             float a = tabAmount(key);
             boolean pop = key.equals(popTab);
             String tex = prefix + i + (pop && L.has(prefix + i + "_open_pop") ? "_open_pop" : "_open");
-            L.place(c, tex, ox, oy, 0, 0, a);
-            if (a >= 0.5f) icon(c, t, slots, i, pop ? -1 : 0);
+            L.place(c, tex, ox, oy, 0, 0, a * rowAlpha);
+            if (a >= 0.5f && rowIcons) icon(c, t, slots, i, pop ? -1 : 0);
         }
     }
 
@@ -225,32 +231,83 @@ public class TradeView {
     }
 
     void drawSideTabs(HudCanvas c) {
-        drawTabRow(c, sideTabs(), 4, "side_tab_", "side:", L.arr("side_tab_icon_slots"));
+        String m = wantSell != null ? (wantSell ? "sell" : "buy") : mode();
+        JsonArray want = sideTabsByMode.getOrDefault(m, sideTabs());
+        if (shownSide == null) shownSide = want;
+        if (!want.equals(shownSide)) { prevSide = shownSide; shownSide = want; sideFadeAt = now; }
+        long t = now - sideFadeAt;
+        if (prevSide != null && sideFadeAt >= 0 && t < 80) {
+            float k = t < 40 ? 1 / 3f : 2 / 3f;   // two steps, 40 ms each
+            rowAlpha = 1 - k; rowIcons = t < 40;
+            drawTabRow(c, prevSide, 4, "side_tab_", "side:", L.arr("side_tab_icon_slots"));
+            rowAlpha = k; rowIcons = t >= 40;
+            drawTabRow(c, shownSide, 4, "side_tab_", "side:", L.arr("side_tab_icon_slots"));
+            rowAlpha = 1f; rowIcons = true;
+            return;
+        }
+        drawTabRow(c, shownSide, 4, "side_tab_", "side:", L.arr("side_tab_icon_slots"));
     }
+
+    float rowAlpha = 1f;
+    boolean rowIcons = true;
 
     // ---- switch, title, balance ----
 
-    // BUY / SELL switch: on a click the knob slides through switch_slide_00..07 over 120 ms (his test.13 note) and the grid
-    // veil runs with it. It moves at once; the server's mode follows, and an answer that keeps the old mode slides it back.
+    // BUY / SELL switch, his approved spec (Trade handoff v3, switch-buy-to-sell.gif): frames 01..06 show for 60, 50, 50,
+    // 50, 60, 60 ms, then the knob rests on 07 (Sell) or 00 (Buy); Sell to Buy plays them backwards. A click mid-slide
+    // turns back from the frame it is on. The labels and the trade button change when the knob lands. The switch moves
+    // at once; if the server keeps the old mode, it slides back.
+    static final int[] FRAME_MS = {0, 60, 50, 50, 50, 60, 60, 0};
     Boolean wantSell;
-    long slideAt = -1;
-    int slideFrom;
+    int sFrame = -1, sDir;
+    long sStepAt, modeClickAt;
+    boolean landedSell;
+    String pendingSel;
+    long pendingSelAt;
 
     int switchFrame() {
-        boolean target = wantSell != null ? wantSell : sell();
-        int to = target ? 7 : 0;
-        if (slideAt < 0) return to;
-        float t = Anim.clamp01((now - slideAt) / 120f);
-        if (t >= 1f) slideAt = -1;
-        return Math.round(slideFrom + (to - slideFrom) * t);
+        if (sFrame < 0) { sFrame = sell() ? 7 : 0; landedSell = sell(); }
+        while (sDir != 0 && sFrame > 0 && sFrame < 7 && now - sStepAt >= FRAME_MS[sFrame]) {
+            sStepAt += FRAME_MS[sFrame];
+            sFrame += sDir;
+        }
+        if (sDir != 0 && (sFrame == 0 || sFrame == 7)) { landedSell = sFrame == 7; sDir = 0; }
+        if (wantSell != null && now - modeClickAt > 2500) {   // no answer, or the server said no: back to what it says
+            wantSell = null;
+            if (sell() != (sDir > 0 || (sDir == 0 && sFrame == 7))) turnSwitch(sell());
+        }
+        return sFrame;
+    }
+
+    void turnSwitch(boolean toSell) {
+        switchFrame();
+        int dir = toSell ? 1 : -1;
+        if (sDir == 0) {
+            if ((toSell && sFrame == 7) || (!toSell && sFrame == 0)) return;
+            sFrame += dir;
+        }
+        sDir = dir;
+        sStepAt = now;
     }
 
     void flipSwitch() {
-        slideFrom = switchFrame();
-        boolean target = wantSell != null ? wantSell : sell();
-        wantSell = !target;
-        slideAt = now;
+        switchFrame();
+        boolean toSell = !(sDir != 0 ? sDir > 0 : sFrame == 7);
+        turnSwitch(toSell);
+        wantSell = toSell;
+        modeClickAt = now;
         gridSwitchAt = now;
+    }
+
+    // The side tab column for each mode as last seen, so the switch can show the other mode's tabs at once; when the
+    // column changes it crossfades in 2 steps of 40 ms (a11-mode-switch-side-tabs.gif).
+    final java.util.Map<String, JsonArray> sideTabsByMode = new java.util.HashMap<>();
+    JsonArray shownSide, prevSide;
+    long sideFadeAt = -1;
+
+    void rememberSideTabs() {
+        JsonArray t = arr(model, "sideTabs");
+        if (t.size() > 0) sideTabsByMode.put(mode(), t);
     }
 
     void drawSwitch(HudCanvas c) {
@@ -263,7 +320,7 @@ public class TradeView {
             if ("buy".equals(str(m, "id", ""))) buyLabel = str(m, "label", buyLabel);
             if ("sell".equals(str(m, "id", ""))) sellLabel = str(m, "label", sellLabel);
         }
-        boolean s = wantSell != null ? wantSell : sell();
+        boolean s = landedSell;   // the colours swap when the knob lands
         Layout.textCentred(c, buyLabel, ox + buy.get(0).getAsFloat(), oy + buy.get(1).getAsFloat(),
                 s ? SWITCH_OFF : CREAM_ACTIVE, s ? -1 : shadowOf(CREAM_ACTIVE));
         if (sellLocked()) { // Weekly stock / Builder: Sell darkened with a padlock; a click only nudges it
@@ -450,7 +507,7 @@ public class TradeView {
         JsonObject it = item();
         if (it == null) return 1;
         if (it.has("lot")) return Math.max(1, (int) num(it, "lot", 1));
-        double p = num(it, "price", 1);
+        double p = dnum(it, "price", 1);
         return p > 0 && p < 1 ? (int) Math.max(1, Math.round(1 / p)) : 1;
     }
 
@@ -508,7 +565,7 @@ public class TradeView {
             noticeFresh = false;
         }
         repeatHeld(now);
-        if (quoteWanted && now - lastQuoteAt >= 150 && selected != null) {
+        if (quoteWanted && now - lastQuoteAt >= 60 && selected != null) {
             quoteWanted = false;
             lastQuoteAt = now;
             JsonObject f = new JsonObject();
@@ -649,7 +706,7 @@ public class TradeView {
         boolean poor = have && "poor".equals(qs); // can't afford: stays red, shakes on click
         float dx = 0;
         if (now - shakeAt < 300) dx = (float) Math.round(Math.sin((now - shakeAt) / 300.0 * Math.PI * 4) * 2 * (1 - (now - shakeAt) / 300.0));
-        String key = sell() ? "trade_sell" : "trade_buy";
+        String key = landedSell ? "trade_sell" : "trade_buy";
         String st;
         if (ok || poor) st = key + "_" + ("trade".equals(pressed) ? "pressed" : over(key + "_normal") ? "hover" : "normal");
         else if (have && ("soldout".equals(qs) || "limit".equals(qs) || "room".equals(qs) || "capped".equals(qs))) st = "trade_soldout";
@@ -664,7 +721,9 @@ public class TradeView {
         }
         JsonObject q = quote();
         String price;
-        if (q != null && q.has("pay")) price = Anim.commas((long) num(q, "pay", 0));
+        long local = localTotal();
+        if (local > 0 && !quoteMatches()) price = Anim.commas(local);   // his test.14 note: the total follows the amount at once
+        else if (q != null && q.has("pay")) price = Anim.commas((long) num(q, "pay", 0));
         else if (q != null && q.has("cost")) price = Anim.commas((long) num(q, "cost", 0));
         else if (q != null && "poor".equals(qs) && q.has("need")) price = Anim.commas((long) num(q, "need", 0)); // what it would cost
         else price = "";
@@ -681,6 +740,20 @@ public class TradeView {
         if (coin) c.sprite(L.tex("marks_coin_static"), x, cy - coinW / 2f, 0, 0, 17, 17, 17, 17, 0.625f, ok || poor ? 1f : 0.5f, 0xFFFFFF);
         int col = ok || poor ? 0xFFFFFFFF : 0xFFB8A890;
         c.text(price, x + coinW + gap, cy - 4, col);
+    }
+
+    // The total for the amount picked, worked out here until the server's quote for that amount arrives: the item's
+    // price times the amount, rounded up when buying and down when selling, at least 1 M (the server's rule).
+    long localTotal() {
+        if (selected == null) return 0;
+        double p = 0;
+        JsonObject it = item();
+        if (it != null && it.has("price")) p = dnum(it, "price", 0);
+        if (p <= 0) for (Cell cl : cells) if (selected.equals(cl.id) && cl.price > 0) { p = cl.price; break; }
+        if (p <= 0) return 0;
+        double t = p * amount();
+        long v = landedSell ? (long) Math.floor(t + 1e-9) : (long) Math.ceil(t - 1e-9);
+        return Math.max(1, v);
     }
 
     void drawUndo(HudCanvas c, long now) {
@@ -1606,6 +1679,8 @@ public class TradeView {
             act("back", new JsonObject());
             if (id != null) {
                 selected = id;
+                pendingSel = id;
+                pendingSelAt = now;
                 JsonObject f = new JsonObject();
                 f.addProperty("entryId", id);
                 act("select", f);
@@ -1667,9 +1742,8 @@ public class TradeView {
         }
         if (over("switch_slide_00")) {
             JsonObject f = new JsonObject();
-            boolean toSell = !(wantSell != null ? wantSell : sell());
-            f.addProperty("entryId", toSell ? "sell" : "buy");
             flipSwitch();
+            f.addProperty("entryId", wantSell ? "sell" : "buy");
             act("mode", f);
             return true;
         }
@@ -1717,6 +1791,7 @@ public class TradeView {
             }
             boolean changed = !cl.id.equals(selected);
             selected = cl.id;
+            if (changed) { pendingSel = cl.id; pendingSelAt = now; }
             if (shift) { // a full stack, kept inside what the server allows once it answers
                 int stack = info == null ? 64 : info.maxStack(cl.id);
                 amounts.put(cl.id, Math.max(1, invMode ? (int) cl.own : sell() && cl.own > 0 ? (int) Math.min(stack, cl.own) : stack));
@@ -1893,6 +1968,14 @@ public class TradeView {
     static String str(JsonObject o, String k, String def) {
         try {
             return o != null && o.has(k) && o.get(k).isJsonPrimitive() ? o.get(k).getAsString() : def;
+        } catch (Throwable t) {
+            return def;
+        }
+    }
+
+    static double dnum(JsonObject o, String k, double def) {
+        try {
+            return o != null && o.has(k) && o.get(k).isJsonPrimitive() ? o.get(k).getAsDouble() : def;
         } catch (Throwable t) {
             return def;
         }

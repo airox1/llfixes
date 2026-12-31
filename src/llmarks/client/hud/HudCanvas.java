@@ -76,6 +76,11 @@ public interface HudCanvas {
         fill(x + 3, y + 3, 2, 2, Anim.argb(alpha, rgb));
     }
 
+    // The same, drawn scale times its size (whole numbers keep it crisp).
+    default void particle(String name, float x, float y, int rgb, float alpha, float scale) {
+        particle(name, x, y, rgb, alpha);
+    }
+
     // The full vanilla tooltip of the item in one of your inventory slots (0-35), as the game shows it, at the mouse.
     // False when it can't (the preview tool), so the screen draws its own.
     default boolean invTooltip(int slot, int mx, int my) {
