@@ -53,6 +53,8 @@ public class TradeView {
         String oldMode = mode();
         model = m == null ? new JsonObject() : m;
         if (!oldMode.equals(mode())) fallBackTab();
+        if (wantSell != null && wantSell != sell()) { slideFrom = switchFrame(); slideAt = now; }   // refused: slide back
+        wantSell = null;
         if (model.has("item") && model.get("item").isJsonObject()) selected = str(model.getAsJsonObject("item"), "id", selected);
         dirty = true;
         onModelPanel();
@@ -228,8 +230,31 @@ public class TradeView {
 
     // ---- switch, title, balance ----
 
+    // BUY / SELL switch: on a click the knob slides through switch_slide_00..07 over 120 ms (his test.13 note) and the grid
+    // veil runs with it. It moves at once; the server's mode follows, and an answer that keeps the old mode slides it back.
+    Boolean wantSell;
+    long slideAt = -1;
+    int slideFrom;
+
+    int switchFrame() {
+        boolean target = wantSell != null ? wantSell : sell();
+        int to = target ? 7 : 0;
+        if (slideAt < 0) return to;
+        float t = Anim.clamp01((now - slideAt) / 120f);
+        if (t >= 1f) slideAt = -1;
+        return Math.round(slideFrom + (to - slideFrom) * t);
+    }
+
+    void flipSwitch() {
+        slideFrom = switchFrame();
+        boolean target = wantSell != null ? wantSell : sell();
+        wantSell = !target;
+        slideAt = now;
+        gridSwitchAt = now;
+    }
+
     void drawSwitch(HudCanvas c) {
-        L.place(c, sell() ? "switch_slide_07" : "switch_slide_00", ox, oy);
+        L.place(c, String.format("switch_slide_%02d", switchFrame()), ox, oy);
         JsonObject t = L.obj("switch_text");
         JsonArray buy = t.getAsJsonArray("buy"), sellPt = t.getAsJsonArray("sell");
         String buyLabel = "BUY", sellLabel = "SELL";
@@ -238,7 +263,7 @@ public class TradeView {
             if ("buy".equals(str(m, "id", ""))) buyLabel = str(m, "label", buyLabel);
             if ("sell".equals(str(m, "id", ""))) sellLabel = str(m, "label", sellLabel);
         }
-        boolean s = sell();
+        boolean s = wantSell != null ? wantSell : sell();
         Layout.textCentred(c, buyLabel, ox + buy.get(0).getAsFloat(), oy + buy.get(1).getAsFloat(),
                 s ? SWITCH_OFF : CREAM_ACTIVE, s ? -1 : shadowOf(CREAM_ACTIVE));
         if (sellLocked()) { // Weekly stock / Builder: Sell darkened with a padlock; a click only nudges it
@@ -262,18 +287,13 @@ public class TradeView {
         return ((rgb & 0xFCFCFC) >> 2);
     }
 
-    // Balance count: eases to the new value over 400 ms when it changes; the coin shimmers once on a trade.
-    long balShown = Long.MIN_VALUE, balFrom, balTo;
-    long balAt, shimmerAt = -100000;
+    // Balance: the HUD's change animation (reels, tint, +/- pop) on every change the model brings (his test.13 note).
+    final llmarks.client.hud.ScreenBalance bal = new llmarks.client.hud.ScreenBalance();
+    long shimmerAt = -100000;
 
     long shownBalance(long now) {
-        long b = num(model, "balance", 0);
-        if (balShown == Long.MIN_VALUE) { balShown = balFrom = balTo = b; balAt = now; }
-        if (b != balTo) { balFrom = balShown; balTo = b; balAt = now; }
-        float p = Anim.clamp01((now - balAt) / 400f);
-        p = 1 - (1 - p) * (1 - p);
-        balShown = balFrom + Math.round((balTo - balFrom) * p);
-        return balShown;
+        bal.set(num(model, "balance", 0), now);
+        return bal.value();
     }
 
     void drawTitleAndBalance(HudCanvas c, long now) {
@@ -282,10 +302,10 @@ public class TradeView {
         Layout.textCentred(c, str(model, "title", "Marks Exchange"), ox + Layout.f(t, "cx", 170), oy + Layout.f(t, "cy", 35),
                 Layout.rgb(t, "col", 0xFADE96), Layout.rgb(t, "shadow", 0x28160A));
         JsonObject b = text.getAsJsonObject("balance");
-        String bal = Anim.commas(shownBalance(now));
-        int bw = c.width(bal);
-        c.text(bal, ox + Layout.i(b, "right", 317) - bw, oy + Layout.f(b, "cy", 34) - 4,
-                0xFF000000 | Layout.rgb(b, "col", 0xFFD66E), 0xFF000000 | Layout.rgb(b, "shadow", 0x462E0A));
+        shownBalance(now);
+        // text top 1 px lower than before (cy 35): it touched the top of its box in his test.13 shot
+        bal.draw(c, null, ox + Layout.i(b, "right", 317), oy + Layout.f(b, "cy", 35) - 4,
+                Layout.rgb(b, "col", 0xFFD66E), Layout.rgb(b, "shadow", 0x462E0A), now);
         JsonObject coin = L.obj("balance_coin");
         int sf = (int) ((now - shimmerAt) / 40);
         if (sf >= 0 && sf < 16) // 16 frames of 17 px down the shimmer strip
@@ -396,12 +416,25 @@ public class TradeView {
     int heldStep;
     long now;                    // last render time
 
+    // The server's view of the selected item. A click shows the new item at once (his test.13 note: it appeared late), so
+    // the model's item counts only once it is the clicked one; until then the panel draws from the catalog row.
+    // Every action goes through here. With the Builder side tab open, select / quote / buy (and the confirm's buy) carry
+    // "list":"builder", so the server sells the build-only item at the Builder price (his test.13 acacia wood).
+    void act(String a, JsonObject f) {
+        if (builderTab() && (a.equals("select") || a.equals("quote") || a.equals("buy")) && !f.has("list")) f.addProperty("list", "builder");
+        host.act(a, f);
+    }
+
     JsonObject item() {
-        return model.has("item") && model.get("item").isJsonObject() ? model.getAsJsonObject("item") : null;
+        if (!(model.has("item") && model.get("item").isJsonObject())) return null;
+        JsonObject it = model.getAsJsonObject("item");
+        if (selected != null && !selected.equals(str(it, "id", selected))) return null;
+        return it;
     }
 
     JsonObject quote() {
         JsonObject it = item();
+        if (it == null && selected != null) return null;   // the clicked item's quote hasn't come yet
         if (it != null && it.has("quote") && it.get("quote").isJsonObject()) return it.getAsJsonObject("quote");
         return model.has("quote") && model.get("quote").isJsonObject() ? model.getAsJsonObject("quote") : null;
     }
@@ -481,7 +514,7 @@ public class TradeView {
             JsonObject f = new JsonObject();
             f.addProperty("entryId", selected);
             f.addProperty("qty", amount());
-            host.act("quote", f);
+            act("quote", f);
         }
         JsonObject it = item();
         String id = it != null ? str(it, "id", selected) : selected;
@@ -518,7 +551,7 @@ public class TradeView {
             L.halfOrSmall(c, fav ? "icon_star_2x" : hov ? "icon_star_hover_2x" : "icon_star_off_2x", fav ? "icon_star_small" : null,
                     ox + L.x("fav_btn_normal"), oy + L.y("fav_btn_normal") + pressDy("fav_btn"), 16, 16);
             // panel lines: Each (with the mini coin), You have / Stock
-            JsonArray lines = it != null ? arr(it, "lines") : new JsonArray();
+            JsonArray lines = it != null ? arr(it, "lines") : catalogLines(id);
             JsonObject eachL = text.getAsJsonObject("each_label"), stockL = text.getAsJsonObject("stock_label");
             int lab = Layout.rgb(eachL, "col", 0xECD6AC), labSh = Layout.rgb(eachL, "shadow", 0x462C16);
             // The notice and Build only strips sit on the second line; the game draws text after pictures, so a hidden
@@ -575,6 +608,22 @@ public class TradeView {
         drawNotice(c, now);
         drawTradeButton(c, now, have);
         drawUndo(c, now);
+    }
+
+    // Until the server answers a click: the price line from the catalog row (grid cell) the player clicked.
+    JsonArray catalogLines(String id) {
+        JsonArray out = new JsonArray();
+        for (Cell cl : cells) {
+            if (id == null || !id.equals(cl.id) || cl.price <= 0) continue;
+            String v = priceText(cl.price);
+            if (v.endsWith(" each")) v = v.substring(0, v.length() - 5);
+            JsonObject ln = new JsonObject();
+            ln.addProperty("label", "Each");
+            ln.addProperty("value", v);
+            out.add(ln);
+            break;
+        }
+        return out;
     }
 
     void qtyButton(HudCanvas c, String key, boolean ok, float dx) {
@@ -708,7 +757,7 @@ public class TradeView {
         JsonObject f = new JsonObject();
         f.addProperty("entryId", selected);
         f.addProperty("qty", amount());
-        host.act(sell() ? "sell" : "buy", f);
+        act(sell() ? "sell" : "buy", f);
     }
 
     // Trade button tooltip: "Sell 4 Iron Ingot for 1", balance after, today's limit, sell caps; or why it can't trade.
@@ -932,14 +981,14 @@ public class TradeView {
         float by = dlg[1] + dlg[3] - 25;
         if (mouseX >= dlg[0] + 10 && mouseX < dlg[0] + 72 && mouseY >= by && mouseY < by + 17) {
             pressed = "dlg_cancel";
-            host.act("back", new JsonObject());
+            act("back", new JsonObject());
         } else if (mouseX >= dlg[0] + dlg[2] - 72 && mouseX < dlg[0] + dlg[2] - 10 && mouseY >= by && mouseY < by + 17) {
             JsonObject pv = model.getAsJsonObject("preview");
             if (!arr(pv, "lines").isEmpty()) {
                 pressed = "dlg_ok";
                 JsonObject f = new JsonObject();
                 f.addProperty("token", str(pv, "token", ""));
-                host.act("sellall", f);
+                act("sellall", f);
             }
         }
         return true; // a dialog takes every click
@@ -1083,7 +1132,7 @@ public class TradeView {
         }
         if (mouseX >= cdlg[0] + 10 && mouseX < cdlg[0] + 72 && mouseY >= by && mouseY < by + 17) {
             pressed = "dlg_cancel";
-            host.act("back", new JsonObject());
+            act("back", new JsonObject());
         } else if (mouseX >= cdlg[0] + cdlg[2] - 72 && mouseX < cdlg[0] + cdlg[2] - 10 && mouseY >= by && mouseY < by + 17) {
             pressed = "dlg_ok";
             confirmYes(cf);
@@ -1096,7 +1145,7 @@ public class TradeView {
         f.addProperty("entryId", str(cf, "id", selected == null ? "" : selected));
         f.addProperty("qty", (long) num(cf, "n", amount()));
         f.addProperty("token", str(cf, "token", ""));
-        host.act("buy", f);
+        act("buy", f);
     }
 
     // ---- grid ----
@@ -1550,28 +1599,28 @@ public class TradeView {
         if (sheetOpen()) {
             int r = historyRowAt();
             if (over("history_btn_normal") || r < 0) { // history button again, or a click outside: roll it up
-                if (!over(L.x("history_sheet"), L.y("history_sheet"), 178, 153) || over("history_btn_normal")) host.act("back", new JsonObject());
+                if (!over(L.x("history_sheet"), L.y("history_sheet"), 178, 153) || over("history_btn_normal")) act("back", new JsonObject());
                 return true;
             }
             String id = str(history().get(r).getAsJsonObject(), "id", null);
-            host.act("back", new JsonObject());
+            act("back", new JsonObject());
             if (id != null) {
                 selected = id;
                 JsonObject f = new JsonObject();
                 f.addProperty("entryId", id);
-                host.act("select", f);
+                act("select", f);
             }
             return true;
         }
         if (over("history_btn_normal")) {
             pressed = "history_btn";
-            host.act("history", new JsonObject());
+            act("history", new JsonObject());
             return true;
         }
         if (sell() && over("sellall_btn_normal")) {
             if ("ok".equals(buttonState("sellall"))) {
                 pressed = "sellall_btn";
-                host.act("sellall_preview", new JsonObject());
+                act("sellall_preview", new JsonObject());
             }
             return true;
         }
@@ -1599,7 +1648,7 @@ public class TradeView {
                 pressed = "fav_btn";
                 JsonObject f = new JsonObject();
                 f.addProperty("entryId", selected);
-                host.act("fav", f);
+                act("fav", f);
                 dirty = true;
                 return true;
             }
@@ -1612,14 +1661,16 @@ public class TradeView {
         if (over("undo_active")) {
             if (undoEnd > now && "ok".equals(buttonState("undo"))) {
                 pressed = "undo";
-                host.act("undo", new JsonObject());
+                act("undo", new JsonObject());
             }
             return true;
         }
         if (over("switch_slide_00")) {
             JsonObject f = new JsonObject();
-            f.addProperty("entryId", sell() ? "buy" : "sell");
-            host.act("mode", f);
+            boolean toSell = !(wantSell != null ? wantSell : sell());
+            f.addProperty("entryId", toSell ? "sell" : "buy");
+            flipSwitch();
+            act("mode", f);
             return true;
         }
         JsonArray tabs = weeklyTab() ? new JsonArray() : topTabs();
@@ -1661,7 +1712,7 @@ public class TradeView {
             if (button == 1) { // right-click: favourite shortcut
                 JsonObject f = new JsonObject();
                 f.addProperty("entryId", cl.id);
-                host.act("fav", f);
+                act("fav", f);
                 return true;
             }
             boolean changed = !cl.id.equals(selected);
@@ -1673,7 +1724,7 @@ public class TradeView {
             if (changed || shift) {
                 JsonObject f = new JsonObject();
                 f.addProperty("entryId", cl.id);
-                host.act("select", f);
+                act("select", f);
                 quoteWanted = true; // quote the remembered amount once selected
                 lastQuoteAt = now;
             }
@@ -1793,12 +1844,12 @@ public class TradeView {
         if (confirmOpen() && (key == 256 || key == 257 || key == 335)) {
             JsonObject cf = confirmModel();
             if (cf == null) builderNoticeSeen = key != 256 || builderNoticeSeen; // Esc leaves the notice up
-            else if (key == 256) host.act("back", new JsonObject());
+            else if (key == 256) act("back", new JsonObject());
             else confirmYes(cf);
             return true;
         }
         if ((dialogOpen() || sheetOpen()) && key == 256) { // Esc closes the dialog or the history, not the screen
-            host.act("back", new JsonObject());
+            act("back", new JsonObject());
             return true;
         }
         if (dialogOpen() && (key == 257 || key == 335)) { // Enter confirms Sell all
@@ -1807,7 +1858,7 @@ public class TradeView {
             if (!arr(pv, "lines").isEmpty()) {
                 JsonObject f = new JsonObject();
                 f.addProperty("token", str(pv, "token", ""));
-                host.act("sellall", f);
+                act("sellall", f);
             }
             return true;
         }

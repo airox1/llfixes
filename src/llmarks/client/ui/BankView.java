@@ -686,6 +686,7 @@ public final class BankView {
     // ---- balance: white number, gold " M", centred in the plate; counts to new values over 0.3 s ----
 
     long balShown = Long.MIN_VALUE, balFrom, balTo, balAt;
+    final llmarks.client.hud.ScreenBalance balAnim = new llmarks.client.hud.ScreenBalance();   // the HUD's +/- change animation (his test.13 note)
 
     long shownBalance(long now) {
         long b = model == null ? 0 : (long) num(model, "balance", 0);
@@ -719,12 +720,16 @@ public final class BankView {
     void drawBalance(HudCanvas c, long now) {
         JsonObject bt = L.obj("balance_text");
         JsonArray f = bt.getAsJsonArray("field");
-        String num = model == null ? "" : bigNumber(shownBalance(now));
-        if (num.isEmpty()) return;
+        if (model == null) return;
+        long bnow = (long) num(model, "balance", 0);
+        balAnim.set(bnow, now);
+        String num = bigNumber(bnow);
         int x0 = f.get(0).getAsInt(), x1 = f.get(2).getAsInt();
         int w = c.width(num + " M");
         float x = ox + Math.round((x0 + x1 + 1 - w) / 2f), y = oy + Layout.i(bt, "text_y", 114);
-        text(c, num, x, y, Layout.rgb(bt, "colour", 0xFFFFFF), Layout.rgb(bt, "shadow", 0x3E3E3E));
+        if (Math.abs(bnow) < 10_000_000L)   // the HUD's reels and +/- pop (his test.13 note); 12.4m stays plain
+            balAnim.draw(c, null, x + c.width(num), y, Layout.rgb(bt, "colour", 0xFFFFFF), Layout.rgb(bt, "shadow", 0x3E3E3E), now);
+        else text(c, num, x, y, Layout.rgb(bt, "colour", 0xFFFFFF), Layout.rgb(bt, "shadow", 0x3E3E3E));
         text(c, " M", x + c.width(num), y, Layout.rgb(bt, "M", Anim.rgb(244, 200, 88)), Anim.rgb(70, 52, 24));
         // the coin is baked into the plate; after a money move the Trade screen's shimmer plays over it
         int sf = (int) ((now - shimmerAt) / 40);

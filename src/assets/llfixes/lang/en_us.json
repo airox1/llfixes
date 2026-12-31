@@ -12,7 +12,7 @@
   "item.llfixes.build_only_block.tip": "Builder's stock: for building only. Can't be crafted with, used or broken by machines.",
   "llfixes.configuration.showOtherTitles": "Show other players' titles",
   "llfixes.configuration.showOtherTitles.tooltip": "Titles above other players' name tags. Chat and the TAB list always show titles.",
-  "llfixes.options.playerTitles": "Player Titles",
+  "llfixes.options.playerTitles": "Others' Titles",
   "llfixes.options.playerTitles.tooltip": "Titles above other players' name tags. Chat and the TAB list always show titles. Same as the option in Mods > Live and Let Fixes.",
   "llfixes.configuration.showOwnTitleF5": "Show my title in third person (F5)",
   "llfixes.configuration.showOwnTitleF5.tooltip": "Your own title above you when you look at yourself in F5, on your screen only. Others still see it; the Outfitter's switch hides it for everyone.",

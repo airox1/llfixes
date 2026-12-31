@@ -62,6 +62,7 @@ public final class OutfitterView {
         long b = (long) num(m, "bal", 0);
         if (prev == null) { balFrom = b; balTo = b; balAt = -100000; }
         else if (b != balTo) { balFrom = shownBalance(now); balTo = b; balAt = now; }
+        balAnim.set(b, now);
         if (m.has("undo") && m.get("undo").isJsonObject()) undoEnd = now + (long) num(obj(m, "undo"), "ms", 10000);
         else undoEnd = -1;
         wantOn = null;
@@ -82,6 +83,7 @@ public final class OutfitterView {
     }
 
     long balFrom, balTo, balAt = -100000;
+    final llmarks.client.hud.ScreenBalance balAnim = new llmarks.client.hud.ScreenBalance();   // the HUD's +/- change animation (his test.13 note)
 
     long shownBalance(long t) {
         float p = Anim.clamp01((t - balAt) / 400f);
@@ -185,6 +187,8 @@ public final class OutfitterView {
         c.sprite(t, x, y + top, 0, 48 - tail, 26, tail, 26, 48, 1f, 1f, 0xFFFFFF);
     }
 
+    final java.util.Set<String> cut = new java.util.HashSet<>();   // tags whose label didn't fit (their tooltip names them)
+
     // price tags hang on the rail; the picked one sits 2 px out with brighter stitching
     void drawList(HudCanvas c) {
         JsonObject lf = L.obj("list_frame"), ls = L.obj("list");
@@ -195,6 +199,8 @@ public final class OutfitterView {
         JsonObject pk = pickedItem();
         long bal = (long) num(model, "bal", 0);
         c.clip((int) (ox + x0), (int) (oy + y0), (int) (ox + x1), (int) (oy + y1));
+        List<float[]> cords = new ArrayList<>();
+        cut.clear();
         for (int i = 0; i < it.size(); i++) {
             JsonObject o = it.get(i);
             float y = ty + i * pitch - scroll;
@@ -204,6 +210,7 @@ public final class OutfitterView {
             float x = tx + (isPicked ? Layout.i(ls, "picked_dx", 2) : hover ? 1 : 0);
             float yy = y + (isPicked ? Layout.i(ls, "picked_dy", -1) : 0);
             L.draw(c, isPicked ? "tag_picked" : "tag", ox + x, oy + yy, 1f);
+            cords.add(new float[]{x, y + (isPicked ? 10 : 9)});
             String st = str(o, "state", "buy");
             boolean locked = "locked".equals(st);
             int col = labelColour(o);
@@ -218,17 +225,27 @@ public final class OutfitterView {
             else if (locked) { side = "Earned"; sideW = c.width(side) + 3; }
             else { side = Anim.commas(price); sideW = c.width(side) + 14; }
             int room = right - Layout.i(ls, "text_x", 12) - sideW - 2;
+            String full = label;
             label = fit(c, label, room);
-            c.text(label, ox + x + Layout.i(ls, "text_x", 12) + (isPicked ? 1 : 0), oy + yy + Layout.i(ls, "text_y", 5), 0xFF000000 | col);
-            float ry = oy + yy + Layout.i(ls, "text_y", 5);
-            if ("worn".equals(st)) L.draw(c, "check", ox + x + Layout.i(ls, "check_x", 102), oy + yy + Layout.i(ls, "check_y", 4), 1f);
+            if (!label.equals(full)) cut.add(str(o, "id", ""));
+            // the picked tag's art already sits 1 px lower inside its texture, so its text stays on the tag's own line
+            // (moving it up with the tag made it touch the top stitching: his test.13 note)
+            float ty0 = y + Layout.i(ls, "text_y", 5);
+            c.text(label, ox + x + Layout.i(ls, "text_x", 12) + (isPicked ? 1 : 0), oy + ty0, 0xFF000000 | col);
+            float ry = oy + ty0;
+            if ("worn".equals(st)) L.draw(c, "check", ox + x + Layout.i(ls, "check_x", 102), oy + y + Layout.i(ls, "check_y", 4), 1f);
             else if ("owned".equals(st) || locked) c.text(side, ox + x + right - c.width(side), ry, 0xFFA89A86);
             else {
                 int pr = Layout.i(ls, "price_right", 99);
                 c.text(side, ox + x + pr - c.width(side), ry, price > bal ? 0xFFF05050 : 0xFFF6CE5C);
-                L.draw(c, "coin", ox + x + Layout.i(ls, "coin_x", 101), oy + yy + Layout.i(ls, "coin_y", 4), 1f);
+                L.draw(c, "coin", ox + x + Layout.i(ls, "coin_x", 101), oy + y + Layout.i(ls, "coin_y", 4), 1f);
             }
         }
+        c.endClip();
+        // each tag's cord runs on to the tag rod (moved 3 px left to continue the rail's bracket: design Dec 30)
+        int rodRight = Layout.i(ls, "rod_right", 75);
+        c.clip((int) (ox + rodRight), (int) (oy + y0), (int) (ox + x1), (int) (oy + y1));
+        for (float[] cd : cords) c.fill(ox + rodRight, oy + cd[1], Math.round(cd[0] - rodRight), 1, 0xFFCEBA96);
         c.endClip();
         // scroll knob: only when the list is longer than five tags
         JsonObject sc = L.obj("scroll");
@@ -521,6 +538,7 @@ public final class OutfitterView {
     static Trail trailOf(String id, String particle) {
         String[] sga = new String[26];
         for (int i = 0; i < 26; i++) sga[i] = "sga_" + (char) ('a' + i);
+        if (id.startsWith("t_")) id = id.substring(2);   // the server's ids are t_sprout, t_glyphs... (his test.13: missing-texture squares)
         switch (id) {
             case "sprout": return new Trail(new String[]{"glint"}, new int[]{0xFFFFFF}, false, 18);
             case "embers": return new Trail(new String[]{"flame", "flame", "generic_2"}, new int[]{0xFFFFFF, 0xFFFFFF, 0x9A9A9A}, false, 24);
@@ -532,7 +550,18 @@ public final class OutfitterView {
             case "notes": return new Trail(new String[]{"note"}, new int[]{0x5AE05A, 0xF05AB4, 0x5AB4F0, 0xF0D25A, 0xFF7A3C}, false, 26);
             default: {
                 String n = particle.contains(":") ? particle.substring(particle.indexOf(':') + 1) : particle;
-                return new Trail(new String[]{n.isEmpty() ? "generic_0" : n}, new int[]{0xFFFFFF}, false, 20);
+                // a particle's name isn't always its sprite's: map the vanilla ones the Outfitter sells, else a plain puff
+                n = switch (n) {
+                    case "happy_villager" -> "glint";
+                    case "small_flame" -> "flame";
+                    case "bubble_pop" -> "bubble_pop_0";
+                    case "snowflake", "white_ash", "smoke", "" -> "generic_1";
+                    case "enchant" -> "sga_e";
+                    case "falling_obsidian_tear", "dripping_obsidian_tear" -> "drip_hang";
+                    case "heart", "note", "flame", "glint", "bubble", "angry", "lava", "nautilus", "soul_fire_flame", "critical_hit", "enchanted_hit", "damage", "glow" -> n;
+                    default -> "generic_0";
+                };
+                return new Trail(new String[]{n}, new int[]{0xFFFFFF}, false, 20);
             }
         }
     }
@@ -542,15 +571,24 @@ public final class OutfitterView {
         if (t == null) return;
         Trail tr = trailOf(str(t, "id", ""), str(t, "particle", ""));
         c.clip((int) ox + x0, (int) oy + y0, (int) ox + x1, (int) oy + y1);
-        for (int i = 0; i < 9; i++) {
+        // His test.13 note: a trail should trail behind you, not play in place. You walk on the spot in the mirror, so each
+        // particle starts at your feet and drifts away behind you as it ages: sideways when you're turned (the slider), and
+        // a little up the mirror, smaller and fainter, when you face out of it (behind you is then away from the glass).
+        double yr = Math.toRadians(yaw * 180f);
+        float side = (float) Math.sin(yr), depth = (float) Math.cos(yr);
+        for (int i = 0; i < 12; i++) {
             long seed = i * 7919L + 17;
-            float life = 1400 + (seed % 600);
+            float life = 1300 + (seed % 500);
             float age = ((now + seed * 13) % (long) life) / life;
-            float px = cx - 4 + ((seed * 31 % 37) - 18) + (float) Math.sin((now + seed) / 340.0) * 2;
-            float py = tr.falls() ? feet - tr.rise() - 4 + age * (tr.rise() + 2) : feet - 6 - age * tr.rise();
+            float back = age * 30;   // how far behind you it has drifted (GUI px)
+            float jitter = ((seed * 31 % 9) - 4) + (float) Math.sin((now + seed) / 340.0);
+            float px = cx - 4 + side * back + jitter * (0.5f + Math.abs(depth) * 0.5f);
+            float lift = tr.falls() ? (age - 0.5f) * 6 : age * tr.rise() * 0.45f;   // a trail stays low; falling ones settle
+            float py = feet - 7 - lift - Math.max(0, depth) * back * 0.18f + (seed % 3);
             String tex = tr.tex()[(int) ((seed / 7) % tr.tex().length)];
             int col = tr.rgb()[i % tr.rgb().length];
-            float a = age < 0.15f ? age / 0.15f : 1 - (age - 0.15f) / 0.85f;
+            float a = age < 0.12f ? age / 0.12f : 1 - (age - 0.12f) / 0.88f;
+            a *= 1 - Math.max(0, depth) * age * 0.4f;
             c.particle(tex, Math.round(px), Math.round(py), col, Math.max(0, a));
         }
         c.endClip();
@@ -562,9 +600,9 @@ public final class OutfitterView {
         JsonObject b = L.obj("balance");
         int bx = Layout.i(b, "x", 95), by = Layout.i(b, "y", 291);
         L.draw(c, "balance", ox + bx, oy + by, 1f);
-        String s = fit(c, Anim.commas(shownBalance(now)), 54);
-        int col = now - balAt < 600 ? (balTo < balFrom ? 0xFFF08A8A : 0xFFB8F08A) : 0xFFF2EEE0;
-        c.text(s, ox + bx + Layout.i(b, "text_x", 23), oy + by + Layout.i(b, "text_y", 6), col);
+        float tx = ox + bx + Layout.i(b, "text_x", 23), ty = oy + by + Layout.i(b, "text_y", 6);
+        if (balAnim.width(c) > 54) { c.text(fit(c, Anim.commas(balTo), 54), tx, ty, 0xFFF2EEE0); return; }
+        balAnim.draw(c, null, tx + balAnim.width(c), ty, 0xF2EEE0, -1, now);
     }
 
     // ---- message strip across the right drawer: pops in, stays 4 s ----
@@ -649,7 +687,12 @@ public final class OutfitterView {
         }
         if (lines.isEmpty() && !"statues".equals(tab)) {
             JsonObject o = tagAt();
-            if (o != null) {
+            String tip0 = o == null ? "" : str(o, "tip", "");
+            boolean onlyName = o != null && tip0.isEmpty() && !"joins".equals(tab) && !cut.contains(str(o, "id", ""))
+                    && !("locked".equals(str(o, "state", "")) && !str(o, "how", "").isEmpty());
+            // a tooltip that only repeats the tag's own label sat on the tag like its own dark background (his test.13
+            // note): show one only when it adds something (a description, how to earn it, a name that didn't fit)
+            if (o != null && !onlyName) {
                 lines.add("joins".equals(tab) ? str(o, "text", "").replace("{name}", me()) : label(o));
                 cols.add("titles".equals(tab) ? rgbOf(o, 0xFFFFFF) : labelColour(o));
                 String tip = str(o, "tip", "");

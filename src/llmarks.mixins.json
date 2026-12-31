@@ -6,7 +6,8 @@
   "client": [
     "ToastComponentMixin",
     "PlayerTabOverlayMixin",
-    "SkinCustomizationScreenMixin"
+    "SkinCustomizationScreenMixin",
+    "BookViewScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 0

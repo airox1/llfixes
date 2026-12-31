@@ -46,6 +46,7 @@ public final class EngraverView {
     public void setModel(JsonObject m) {
         JsonObject prev = model;
         model = m;
+        pendingSlot = NO_PENDING;
         // a new item on the anvil: the box starts with its current custom name (or empty), ready to type
         JsonObject it = item();
         int slot = it == null ? -1 : (int) num(it, "slot", -1);
@@ -58,6 +59,7 @@ public final class EngraverView {
         long bal = (long) num(m, "balance", 0);
         if (prev == null) { balFrom = bal; balTo = bal; balAt = -100000; }
         else if (bal != balTo) { balFrom = shownBalance(now); balTo = bal; balAt = now; }
+        balAnim.set(bal, now);
         JsonObject u = obj(m, "undo");
         if (m.has("undo") && m.get("undo").isJsonObject()) undoEnd = now + (long) num(u, "msLeft", 10000);
         else undoEnd = -1;
@@ -83,6 +85,25 @@ public final class EngraverView {
         return model != null && model.has("item") && model.get("item").isJsonObject() ? model.getAsJsonObject("item") : null;
     }
 
+    // His test.13 note: a moved item should move cleanly, like a chest, with no afterimage or selection. So a move shows at
+    // once: until the server answers, the anvil holds the slot just put on (-1 = taken off), and the item's own tray
+    // slot stays empty while it sits on the anvil (no dimmed copy, no frame).
+    static final int NO_PENDING = -100;
+    int pendingSlot = NO_PENDING;
+    long pendingAt;
+
+    int anvilSlot() {
+        if (pendingSlot != NO_PENDING && now - pendingAt < 2000) return pendingSlot;
+        JsonObject it = item();
+        return it == null ? -1 : (int) num(it, "slot", -1);
+    }
+
+    // What the anvil slot shows: the stack on it (stack, id, count), or null.
+    JsonObject anvilStack() {
+        if (pendingSlot != NO_PENDING && now - pendingAt < 2000) return pendingSlot < 0 ? null : slotData(pendingSlot);
+        return item();
+    }
+
     JsonObject button(String id) {
         for (JsonElement e : arr(model, "buttons")) {
             JsonObject b = e.getAsJsonObject();
@@ -97,6 +118,7 @@ public final class EngraverView {
 
     // ---- balance: counts to the new value over 400 ms; the coin shimmers while it moves ----
     long balFrom, balTo, balAt = -100000;
+    final llmarks.client.hud.ScreenBalance balAnim = new llmarks.client.hud.ScreenBalance();   // the HUD's +/- change animation (his test.13 note)
 
     long shownBalance(long t) {
         float p = Anim.clamp01((t - balAt) / 400f);
@@ -136,7 +158,7 @@ public final class EngraverView {
     // the held item follows the mouse, centred on it, above everything
     void drawCarried(HudCanvas c) {
         if (carried == NONE) return;
-        JsonObject s = carried == ANVIL ? item() : slotData(carried);
+        JsonObject s = carried == ANVIL ? anvilStack() : slotData(carried);
         if (s == null) { carried = NONE; return; }
         c.layer(500);
         c.stack(str(s, "stack", ""), str(s, "id", "minecraft:air"), (int) num(s, "count", 1), mouseX - 8, mouseY - 8, 1);
@@ -153,7 +175,7 @@ public final class EngraverView {
 
     void drawRow1(HudCanvas c) {
         JsonObject in = L.obj("slot_in"), out = L.obj("slot_out"), f = L.obj("field");
-        JsonObject it = carried == ANVIL ? null : item();
+        JsonObject it = carried == ANVIL ? null : anvilStack();
         if (it != null) {
             c.stack(str(it, "stack", ""), str(it, "id", "minecraft:air"), (int) num(it, "count", 1), ox + Layout.i(in, "x", 132) + 1, oy + Layout.i(in, "y", 20) + 1, 1);
             if (over(in)) hoverSlot(c, ox + Layout.i(in, "x", 132) + 1, oy + Layout.i(in, "y", 20) + 1);
@@ -267,7 +289,7 @@ public final class EngraverView {
     void drawBalance(HudCanvas c) {
         if (model == null) return;
         JsonObject b = L.obj("balance");
-        String v = Anim.commas(shownBalance(now));
+        String v = Anim.commas(balTo);
         int ww = Math.max(Layout.i(b, "window_min_w", 52), 3 + 11 + 4 + c.width(v) + 5), wh = Layout.i(b, "window_h", 17);
         int w = ww + 14, h = wh + 4, x0 = Layout.i(b, "cx", 226) - w / 2, y0 = Layout.i(b, "y", 79);
         float X = ox + x0, Y = oy + y0;
@@ -298,7 +320,7 @@ public final class EngraverView {
         boolean counting = now - balAt < 400;
         int f = (int) ((now - balAt) / 25);
         L.draw(c, counting && f >= 0 && f < 16 ? String.format("coin_shim_%02d", f) : "marks_coin_small", wx + 3, wy + 3, 1f);
-        c.text(v, wx + ww - 5 - c.width(v), wy + 5, 0xFF000000 | Layout.rgb(b, "col", 0xFFD66E), 0xFF000000 | Layout.rgb(b, "shadow", 0x402E0A));
+        balAnim.draw(c, null, wx + ww - 5, wy + 5, Layout.rgb(b, "col", 0xFFD66E), Layout.rgb(b, "shadow", 0x402E0A), now);
     }
 
     // His steel tray (Dec 28): main inventory, then the hotbar 4 px lower. The item on the anvil stays here, dimmed with a
@@ -310,8 +332,7 @@ public final class EngraverView {
         int[] lc = {64, 64, 64};
         if (t.has("label_col")) for (int i = 0; i < 3; i++) lc[i] = t.getAsJsonArray("label_col").get(i).getAsInt();
         c.text(str(t, "label", "Inventory"), ox + tx + Layout.i(t, "label_x", 8), oy + ty + Layout.i(t, "label_y", 5), 0xFF000000 | lc[0] << 16 | lc[1] << 8 | lc[2], 0x00000000);
-        JsonObject it = item();
-        int picked = it == null ? -100 : (int) num(it, "slot", -100);
+        int picked = anvilSlot();
         for (JsonElement e : arr(obj(model, "inventory"), "slots")) {
             JsonObject s = e.getAsJsonObject();
             int slot = (int) num(s, "slot", -1);
@@ -319,11 +340,10 @@ public final class EngraverView {
             if (p == null) continue;
             String id = str(s, "id", null);
             boolean ok = "ok".equals(str(s, "state", "ok"));
-            if (slot == carried) id = null;
+            if (slot == carried || slot == picked) id = null;   // in your hand or on the anvil: its slot is empty
             if (id != null) c.stack(str(s, "stack", ""), id, (int) num(s, "count", 1), p[0] + 1, p[1] + 1, 1);
             c.layer(250);
-            if (id != null && (!ok || slot == picked)) c.fill(p[0] + 1, p[1] + 1, 16, 16, 0x9C18181E);
-            if (slot == picked) L.draw(c, "slot_picked", p[0], p[1], 1f);
+            if (id != null && !ok) c.fill(p[0] + 1, p[1] + 1, 16, 16, 0x9C18181E);
             if ((id != null || carried != NONE) && overRect(p[0] - ox, p[1] - oy, 18, 18) && ok) L.draw(c, "slot_hover", p[0] + 1, p[1] + 1, 1f);
             c.endLayer();
         }
@@ -461,7 +481,7 @@ public final class EngraverView {
         mouseX = (int) mx;
         mouseY = (int) my;
         if (model == null) return false;
-        JsonObject it = item();
+        JsonObject it = anvilStack();
         // Like a vanilla anvil: click an item to pick it up, click the anvil slot to put it there (or drag it there and let
         // go); shift-click moves it straight across. The same takes the item off the anvil (from either anvil slot).
         // The item never really leaves your inventory: the server renames it where it is.
@@ -480,6 +500,7 @@ public final class EngraverView {
             carried = NONE;   // anywhere else: it goes back to its slot
             return true;
         }
+        if (traySlot != NONE && traySlot == anvilSlot()) return true;   // its item is on the anvil: an empty slot
         if (traySlot != NONE) {
             JsonObject s = slotData(traySlot);
             if (s == null) return true;
@@ -510,6 +531,8 @@ public final class EngraverView {
         JsonObject f = new JsonObject();
         f.addProperty("slot", slot);
         host.act("pick", f);
+        pendingSlot = slot;
+        pendingAt = now;
         nameFocused = true;
     }
 
@@ -517,6 +540,8 @@ public final class EngraverView {
         JsonObject f = new JsonObject();
         f.addProperty("slot", -1);
         host.act("pick", f);
+        pendingSlot = -1;
+        pendingAt = now;
     }
 
     public float[] slotPosPublic(int slot) { return slotPos(slot); }   // for the preview tool

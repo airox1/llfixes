@@ -68,7 +68,10 @@ public final class MarksHud {
         long now = Util.getMillis();
         Long bal = num(env, "bal");
         if (bal == null) bal = num(env, "balance");
-        if (bal != null) BALANCE.set(bal, bool(env, "quiet"), now);
+        // "from": count up from there (his test.13 note: the welcome line that explains Marks shows the balance going up)
+        Long from = num(env, "from");
+        if (bal != null && from != null && !from.equals(bal)) { BALANCE.set(from, true, now); BALANCE.set(bal, false, now); }
+        else if (bal != null) BALANCE.set(bal, bool(env, "quiet"), now);
         status(env, now);
     }
 
