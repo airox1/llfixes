@@ -47,6 +47,7 @@ public final class EngraverView {
         JsonObject prev = model;
         model = m;
         pendingSlot = NO_PENDING;
+        moveFrom = moveTo = NONE;
         // a new item on the anvil: the box starts with its current custom name (or empty), ready to type
         JsonObject it = item();
         int slot = it == null ? -1 : (int) num(it, "slot", -1);
@@ -334,17 +335,18 @@ public final class EngraverView {
         c.text(str(t, "label", "Inventory"), ox + tx + Layout.i(t, "label_x", 8), oy + ty + Layout.i(t, "label_y", 5), 0xFF000000 | lc[0] << 16 | lc[1] << 8 | lc[2], 0x00000000);
         int picked = anvilSlot();
         for (JsonElement e : arr(obj(model, "inventory"), "slots")) {
-            JsonObject s = e.getAsJsonObject();
-            int slot = (int) num(s, "slot", -1);
+            int slot = (int) num(e.getAsJsonObject(), "slot", -1);
             float[] p = slotPos(slot);
             if (p == null) continue;
+            JsonObject s = shownSlot(slot);
+            if (s == null) s = new JsonObject();
             String id = str(s, "id", null);
             boolean ok = "ok".equals(str(s, "state", "ok"));
             if (slot == carried || slot == picked) id = null;   // in your hand or on the anvil: its slot is empty
             if (id != null) c.stack(str(s, "stack", ""), id, (int) num(s, "count", 1), p[0] + 1, p[1] + 1, 1);
             c.layer(250);
             if (id != null && !ok) c.fill(p[0] + 1, p[1] + 1, 16, 16, 0x9C18181E);
-            if ((id != null || carried != NONE) && overRect(p[0] - ox, p[1] - oy, 18, 18) && ok) L.draw(c, "slot_hover", p[0] + 1, p[1] + 1, 1f);
+            if ((id != null || carried != NONE) && overRect(p[0] - ox, p[1] - oy, 18, 18)) L.draw(c, "slot_hover", p[0] + 1, p[1] + 1, 1f);
             c.endLayer();
         }
     }
@@ -497,14 +499,14 @@ public final class EngraverView {
                 return true;
             }
             if (over(L.obj("slot_in"))) putOn(carried);
+            else if (traySlot != NONE && traySlot != carried) moveTo(carried, traySlot);   // like a chest: put it there
             carried = NONE;   // anywhere else: it goes back to its slot
             return true;
         }
         if (traySlot != NONE && traySlot == anvilSlot()) return true;   // its item is on the anvil: an empty slot
         if (traySlot != NONE) {
-            JsonObject s = slotData(traySlot);
+            JsonObject s = shownSlot(traySlot);
             if (s == null) return true;
-            if (!"ok".equals(str(s, "state", "ok"))) { notice = obj(s, "notice").size() > 0 ? obj(s, "notice") : note("err", str(s, "why", "Can't be renamed")); noticeAt = now; return true; }
             if (shift) putOn(traySlot);
             else carried = traySlot;
             return true;
@@ -528,12 +530,41 @@ public final class EngraverView {
     }
 
     void putOn(int slot) {
+        JsonObject sd = shownSlot(slot);   // items that can't be renamed still move around the tray, but not onto the anvil
+        if (sd != null && !"ok".equals(str(sd, "state", "ok"))) { notice = obj(sd, "notice").size() > 0 ? obj(sd, "notice") : note("err", str(sd, "why", "Can't be renamed")); noticeAt = now; return; }
         JsonObject f = new JsonObject();
         f.addProperty("slot", slot);
         host.act("pick", f);
         pendingSlot = slot;
         pendingAt = now;
         nameFocused = true;
+    }
+
+    // His test.14 note: the tray should work like a normal inventory, hotbar row included. Dropping a held item on
+    // another slot moves it there (stacks onto the same item, or swaps); it shows at once and the server confirms.
+    int moveFrom = NONE, moveTo = NONE;
+    long moveAt;
+
+    void moveTo(int from, int to) {
+        JsonObject f = new JsonObject();
+        f.addProperty("from", from);
+        f.addProperty("to", to);
+        host.act("move", f);
+        moveFrom = from;
+        moveTo = to;
+        moveAt = now;
+        int a = anvilSlot();
+        if (a == from) { pendingSlot = to; pendingAt = now; }
+        else if (a == to) { pendingSlot = from; pendingAt = now; }
+    }
+
+    // A slot's contents as shown: during a move that the server hasn't answered yet, the two slots show swapped.
+    JsonObject shownSlot(int slot) {
+        if (moveFrom != NONE && now - moveAt < 2000) {
+            if (slot == moveFrom) return slotData(moveTo);
+            if (slot == moveTo) return slotData(moveFrom);
+        }
+        return slotData(slot);
     }
 
     void takeOff() {
@@ -581,6 +612,7 @@ public final class EngraverView {
             boolean overAnvil = over(L.obj("slot_in")) || over(L.obj("slot_out"));
             if (carried == ANVIL) { if (!overAnvil) takeOff(); }
             else if (over(L.obj("slot_in"))) putOn(carried);
+            else { int ts = traySlotAt(); if (ts != NONE && ts != carried) moveTo(carried, ts); }
             carried = NONE;
             return true;
         }
