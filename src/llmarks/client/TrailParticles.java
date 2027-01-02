@@ -45,7 +45,7 @@ public final class TrailParticles {
             this.yd = dy;
             this.zd = dz;
             pickSprite(sprites);
-            quadSize = 0.125f * (0.9f + random.nextFloat() * 0.2f);   // about a quarter block across, a little jitter
+            quadSize = 0.15f * (0.9f + random.nextFloat() * 0.2f);   // his test.17 note: a bit bigger (was 0.125, a quarter block)
             roll = oRoll = random.nextFloat() * Mth.TWO_PI;
             float s = (ash ? 0.16f : 0.08f) * (0.6f + random.nextFloat() * 0.8f);   // radians a tick
             spin = random.nextBoolean() ? s : -s;
@@ -118,7 +118,7 @@ public final class TrailParticles {
             zd = dz;
             yd = 0.03 + random.nextFloat() * 0.02;
             setSprite(sprites.get(PICK[random.nextInt(PICK.length)], 6));
-            quadSize = 0.125f;   // a quarter block across, like Snowfall and Ash (the four sizes are in the art)
+            quadSize = 0.15f;   // a bit bigger than a quarter block, like Snowfall and Ash (his test.17 note); sizes are in the art
             phase = random.nextFloat() * Mth.TWO_PI;
             float[] a = across(dx, dz, random.nextFloat() * Mth.TWO_PI);
             ax = a[0];
