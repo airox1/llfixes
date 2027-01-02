@@ -551,6 +551,7 @@ public final class OutfitterView {
             case "glyphs": return new Trail(sga, new int[]{0xE6E6FF, 0xD8CCFF, 0xFFFFFF}, false, 22);
             case "ash": return new Trail(new String[]{"generic_0", "generic_1"}, new int[]{0x5A5A5A, 0x787878, 0x404040}, true, 26);
             case "weeping": return new Trail(new String[]{"drip_hang"}, new int[]{0x8208F5}, true, 14);
+            case "wildflowers": return new Trail(new String[]{"glint"}, new int[]{0xFFFFFF}, false, 0);
             case "notes": return new Trail(new String[]{"note"}, new int[]{0x5AE05A, 0xF05AB4, 0x5AB4F0, 0xF0D25A, 0xFF7A3C}, false, 26);
             default: {
                 String n = particle.contains(":") ? particle.substring(particle.indexOf(':') + 1) : particle;
@@ -613,11 +614,13 @@ public final class OutfitterView {
         float side = (float) Math.sin(yr), depth = (float) Math.cos(yr);
         String kind = str(t, "id", "");
         if (kind.startsWith("t_")) kind = kind.substring(2);
-        int n = "snowfall".equals(kind) || "ash".equals(kind) ? 14 : 10;
+        int n = "snowfall".equals(kind) || "ash".equals(kind) || "bubbles".equals(kind) ? 14 : "glyphs".equals(kind) ? 6 : 10;
         for (int i = 0; i < n; i++) {
             long seed = i * 7919L + 17;
             float life = 1300 + (seed % 500);
             float age = ((now + seed * 13) % (long) life) / life;
+            if ("bubbles".equals(kind) || "glyphs".equals(kind) || "wildflowers".equals(kind))
+                age = ((now % 1600L) / 1600f + i / (float) n) % 1f;   // evenly spread, one spawning as another goes
             float back = age * 34;   // how far behind you it has drifted (GUI px)
             float jitter = ((seed * 31 % 11) - 5) + (float) Math.sin((now + seed) / 340.0) * 1.5f;
             float px = cx + side * back + jitter * (0.5f + Math.abs(depth) * 0.5f);
@@ -630,6 +633,32 @@ public final class OutfitterView {
             // his approved flakes (Dec 31): one of the eight sprites per particle, as in game
             if ("snowfall".equals(kind)) { c.particle("llfixes:snow_flake_" + (seed * 5 % 8), Math.round(px) - 8, Math.round(py - 30 + age * 26) - 8, 0xFFFFFF, a, 2f); continue; }
             if ("ash".equals(kind)) { c.particle("llfixes:ash_flake_" + (seed * 3 % 8), Math.round(px) - 8, Math.round(py - age * 14) - 8, 0xFFFFFF, a, 2f); continue; }
+            // part 2 (his spec, Jan 2), same sprites as in game
+            if ("bubbles".equals(kind)) {   // rise from the feet with a wobble, then pop_0-2 at the end; no fade
+                int[] pick = {0, 0, 1, 1, 2, 3};
+                float wob = (float) Math.sin(age * 9 + seed) * 2.5f;
+                float by = feet - 6 - (1 - (1 - age) * (1 - age)) * 44;   // rises about 0.8 block, slowing
+                String sp = age < 0.8f ? "llfixes:bubble_" + pick[(int) (seed % 6)] : "llfixes:pop_" + Math.min(2, (int) ((age - 0.8f) / 0.2f * 3));
+                c.particle(sp, Math.round(px + wob) - 8, Math.round(by) - 8, 0xFFFFFF, 1f, 2f);
+                continue;
+            }
+            if ("glyphs".equals(kind)) {   // waist height, rising slowly, glitching now and then, fading over the second half
+                int letter = (int) (seed * 7 % 26);
+                boolean gl = ((now / 50 + seed * 3) % 8) == 0;
+                float ga = age < 0.5f ? 1f : Math.max(0f, 1f - (age - 0.5f) / 0.5f);
+                float gy = feet - 30 - (seed % 5) * 2 - (1 - (float) Math.pow(0.94, age * 30)) * 14;
+                float gx = cx + side * (8 + age * 70 + (1 - (float) Math.pow(0.94, age * 30)) * 14) + ((seed * 31 % 11) - 5) * 1.5f;
+                c.particle("llfixes:glyph_" + (char) ('a' + letter) + "_" + (gl ? 1 : 0), Math.round(gx) - 8, Math.round(gy) - 8, 0xFFFFFF, ga, 2f);
+                continue;
+            }
+            if ("wildflowers".equals(kind)) {   // left on the ground as you walk: about 1 in 3 standing, the rest flat
+                float fa = age < 0.72f ? 1f : Math.max(0f, 1f - (age - 0.72f) / 0.28f);
+                float fb = 4 + age * 56, fx = cx + side * fb + ((seed * 31 % 11) - 5) * 1.5f;   // the ground slides back as you walk
+                float fy = feet - Math.max(0, depth) * fb * 0.18f;
+                if (seed % 3 == 0) c.particle("llfixes:wildflower_stand_" + (seed % 4), Math.round(fx) - 16, Math.round(fy) - 32, 0xFFFFFF, fa, 4f);
+                else c.particle("llfixes:wildflower_" + (seed % 6) + "_" + (age < 0.08f ? 0 : 1), Math.round(fx) - 8, Math.round(fy) - 11, 0xFFFFFF, fa, 2f);
+                continue;
+            }
             String tex = tr.tex()[(int) ((seed / 7) % tr.tex().length)];
             c.particle(tex, Math.round(px) - 8, Math.round(py) - 8, col, a, 2f);
         }
