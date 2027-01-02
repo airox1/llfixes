@@ -72,10 +72,11 @@ public final class TrailParticles {
                 zd = zd * 0.97 + (random.nextFloat() - 0.5f) * 0.004;
                 yd = yd * 0.97 - 0.0015;
             } else {
-                // falls slowly from chest height with a gentle side-to-side sway
-                xd = xd * 0.96 + sway * 0.0025;
-                zd = zd * 0.96 + Mth.cos(age * 0.35f + phase) * 0.0025;
-                yd = Math.max(yd - 0.002, -0.045);
+                // his test.16 note: puffed out from the feet behind you (not falling from above), then drifting down
+                // slowly with a gentle side-to-side sway and settling on the ground
+                xd = xd * 0.95 + sway * 0.0025;
+                zd = zd * 0.95 + Mth.cos(age * 0.35f + phase) * 0.0025;
+                yd = Math.max(yd * 0.95 - 0.0025, -0.03);
             }
             move(xd, yd, zd);
             if (onGround) {
@@ -166,7 +167,7 @@ public final class TrailParticles {
             this.sprites = sprites;
             xd = dx;
             zd = dz;
-            yd = 0.02 + random.nextFloat() * 0.01;
+            yd = 0.03 + random.nextFloat() * 0.015;   // from the feet (his test.16 note), rising slowly to about waist height
             letter = random.nextInt(26);
             setSprite(sprites.get(letter * 2, 51));
             quadSize = 0.125f;

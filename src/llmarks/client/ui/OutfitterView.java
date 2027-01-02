@@ -631,7 +631,11 @@ public final class OutfitterView {
             a *= 1 - Math.max(0, depth) * age * 0.4f;
             a = Math.max(0, a);
             // his approved flakes (Dec 31): one of the eight sprites per particle, as in game
-            if ("snowfall".equals(kind)) { c.particle("llfixes:snow_flake_" + (seed * 5 % 8), Math.round(px) - 8, Math.round(py - 30 + age * 26) - 8, 0xFFFFFF, a, 2f); continue; }
+            if ("snowfall".equals(kind)) {   // his test.16 note: from the feet out behind you, a small puff up then settling
+                float sy = feet - 4 - (float) Math.sin(Math.min(1f, age * 1.6f) * Math.PI) * 9;
+                c.particle("llfixes:snow_flake_" + (seed * 5 % 8), Math.round(px) - 8, Math.round(sy) - 8, 0xFFFFFF, a, 2f);
+                continue;
+            }
             if ("ash".equals(kind)) { c.particle("llfixes:ash_flake_" + (seed * 3 % 8), Math.round(px) - 8, Math.round(py - age * 14) - 8, 0xFFFFFF, a, 2f); continue; }
             // part 2 (his spec, Jan 2), same sprites as in game
             if ("bubbles".equals(kind)) {   // rise from the feet with a wobble, then pop_0-2 at the end; no fade
@@ -646,7 +650,7 @@ public final class OutfitterView {
                 int letter = (int) (seed * 7 % 26);
                 boolean gl = ((now / 50 + seed * 3) % 8) == 0;
                 float ga = age < 0.5f ? 1f : Math.max(0f, 1f - (age - 0.5f) / 0.5f);
-                float gy = feet - 30 - (seed % 5) * 2 - (1 - (float) Math.pow(0.94, age * 30)) * 14;
+                float gy = feet - 6 - (seed % 3) * 2 - (1 - (float) Math.pow(0.94, age * 30)) * 30;   // from the feet, rising slowly
                 float gx = cx + side * (8 + age * 70 + (1 - (float) Math.pow(0.94, age * 30)) * 14) + ((seed * 31 % 11) - 5) * 1.5f;
                 c.particle("llfixes:glyph_" + (char) ('a' + letter) + "_" + (gl ? 1 : 0), Math.round(gx) - 8, Math.round(gy) - 8, 0xFFFFFF, ga, 2f);
                 continue;
